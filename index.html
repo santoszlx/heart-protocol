@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>heart.protocol</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="heart-canvas"></canvas>
+
+  <div id="intro" class="intro">
+    <div class="intro__panel">
+      <div class="intro__bar">
+        <span class="intro__dots">
+          <i></i><i></i><i></i>
+        </span>
+        <span class="intro__name">heart.protocol</span>
+        <span class="intro__status">SECURE</span>
+      </div>
+
+      <div class="intro__body">
+        <div id="log" class="log"></div>
+
+        <div id="actions" class="actions">
+          <button id="decrypt" class="btn" type="button">
+            <span class="btn__icon">&#9825;</span>
+            <span class="btn__label">DECRYPT MESSAGE</span>
+          </button>
+          <p class="hint">(or just click anywhere)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
