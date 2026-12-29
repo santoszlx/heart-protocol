@@ -169,4 +169,10 @@ function contas(p) {
   const pedido = gasto + (ganha ? 400 : 0) + (p.adj || 0), alvo = limita(pedido, KCAL_MIN, KCAL_MAX);
   return { basal, gasto, alvo, limitado: alvo !== pedido, ganha, semanas: Math.max(12, Math.round((p.meta - p.peso) / RITMO)) };
 }
+// Água: 35 ml por kg de peso, mais 500 ml por treino que faz suar. Resultado em ml, de 100 em 100.
+const agua = (peso, treinos) => Math.round((35 * peso + 500 * treinos) / 100) * 100;
+const SO_MOBILIDADE = [2, 5]; // segundo treino leve, não conta para a água
+const treinosNoDia = (d, ativ) => (TREINOS[d] ? 1 : 0) + (ativ > 1.6 && d >= 1 && d <= 5 && !SO_MOBILIDADE.includes(d) ? 1 : 0);
+// Creatina: dose diária de manutenção, cerca de 0,07 g por kg, na faixa usual de 3 a 5 g.
+const creatina = peso => limita(Math.round(peso * .07), 3, 5);
 const imc = (kg, alt) => kg / (alt / 100) ** 2;

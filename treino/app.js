@@ -65,6 +65,8 @@ const perfil = () => (perfilOk(S.perfil) ? S.perfil : null);
 const pesos = () => Object.entries(S).filter(([k, v]) => k.startsWith('peso-') && num(v.kg) != null).map(([k, v]) => ({ d: k.slice(5), kg: +v.kg })).sort((a, b) => a.d < b.d ? -1 : 1);
 const doDia = (d = iso()) => S['dia-' + d] || {};
 const semanaPlano = () => Math.max(1, Math.floor((diaN(iso()) - diaN(segunda(perfil().ini))) / 7) + 1);
+const pesoAtual = () => pesos().at(-1)?.kg ?? perfil().peso;
+const litros = ml => nf(ml / 1000, 2) + '\u00a0L';
 const menu = () => { const c = contas(perfil()); return cardapio(c.alvo, perfil().peso, S.trocas); };
 const comidas = d => (Array.isArray(d.m) ? d.m : []);
 const kcalFeitas = (m, d) => m.refeicoes.filter(r => comidas(d).includes(r.id)).reduce((t, r) => t + macros(r.itens)[0], 0);
@@ -108,6 +110,12 @@ function diasSemana(alvo) {
     return `<button data-a="${alvo}" data-d="${d}" class="${f ? 'feito' : ''}" aria-pressed="${d === (alvo === 'irdia' ? new Date().getDay() : dia)}" aria-label="${DIAL[d]}: ${t ? t.nome : 'sem musculação'}${f ? ', treino feito' : ''}">${DIA[d]}<i>${f ? '✓' : t ? '•' : '–'}</i></button>`; }).join('')}</div>`;
 }
 
+function aguaHoje(d) {
+  const n = treinosNoDia(new Date().getDay(), perfil().ativ), alvo = agua(pesoAtual(), n), ml = num(d.a) || 0, g = creatina(pesoAtual());
+  return `<section class="agua"><div><h2>Água: ${litros(ml)} de ${litros(alvo)}</h2><div class="nivel" role="img" aria-label="${litros(ml)} de ${litros(alvo)}"><i style="width:${Math.min(100, ml / alvo * 100)}%"></i></div>
+  <div class="botoes"><button id="ag250" data-a="bebi" data-q="250">+ 250 ml</button><button id="ag500" data-a="bebi" data-q="500">+ 500 ml</button>${ml ? '<button id="agm" data-a="bebi" data-q="-250">Tirar 250 ml</button>' : ''}</div></div>
+  <div><div class="refc"><h2>Creatina: ${g} g</h2><button class="ok" id="cr" data-a="creatina" aria-pressed="${!!d.c}" aria-label="Tomei a creatina">${CHECK}</button></div><p class="nota">Todo dia, mesmo sem treino, em qualquer horário.</p></div></section>`;
+}
 T.hoje = () => {
   const p = perfil(), h = new Date(), d = doDia(), t = TREINOS[h.getDay()], s = semanaPlano(), c = contas(p), m = menu(), ult = pesos().at(-1);
   const semPeso = !ult || diaN(iso()) - diaN(ult.d) >= 7;
@@ -118,6 +126,7 @@ T.hoje = () => {
     ${t ? `<button class="pri" data-a="irdia" data-d="${h.getDay()}">${d.t != null ? 'Ver treino' : 'Abrir treino'}</button>` : ''}
     </div>${anilha(kcalFeitas(m, d), m.total[0])}</div></header>
   <section><h2>Sua semana</h2>${diasSemana('irdia')}</section>
+  ${aguaHoje(d)}
   <section class="comida"><h2>Refeições de hoje</h2><div class="refs">${m.refeicoes.map(r => `<article class="ref">${refeicaoTopo(r, d)}<p>${r.itens.map(i => ALIMENTOS[i.id].nome + ': ' + ALIMENTOS[i.id].qtd(i.q)).join('; ')}</p></article>`).join('')}</div></section>
   <section><h2>${semPeso ? 'Hora de se pesar' : `Último peso: ${nf(ult.kg, 1)} kg`}</h2><p style="margin-top:8px">${semPeso ? 'Uma pesagem por semana, em jejum, mostra se a comida está certa.' : verdicto(c).texto}</p>${semPeso ? formPeso() : ''}</section>`;
 };
@@ -148,7 +157,7 @@ T.treino = () => {
 };
 
 T.dieta = () => {
-  const m = menu(), d = doDia(), c = contas(perfil()), sem = segunda(), ok = S.compras?.sem === sem && Array.isArray(S.compras.ok) ? S.compras.ok : [];
+  const p = perfil(), colPeso = [...new Set([pesoAtual(), p.meta])], m = menu(), d = doDia(), c = contas(p), sem = segunda(), ok = S.compras?.sem === sem && Array.isArray(S.compras.ok) ? S.compras.ok : [];
   const q = {}; m.refeicoes.forEach(r => r.itens.forEach(i => { q[i.id] = (q[i.id] || 0) + i.q * 7; }));
   return `<header class="topo"><h1>${nf(Math.round(m.total[0] / 10) * 10)} kcal por dia</h1><p>Seu gasto estimado é ${nf(c.gasto)} kcal${c.ganha ? ' e o resto é para ganhar peso' : ''}. Você já marcou ${nf(kcalFeitas(m, d))} kcal hoje.</p>
   <div class="num">${['Proteína', 'Carboidrato', 'Gordura'].map((n, i) => `<div><b>${nf(m.total[i + 1])} g</b><span>${n}</span></div>`).join('')}</div></header>
@@ -156,7 +165,9 @@ T.dieta = () => {
   <div class="refs">${m.refeicoes.map(r => `<article class="ref">${refeicaoTopo(r, d)}${r.itens.map(i => { const op = TROCAS[i.orig], a = ALIMENTOS[i.id];
     return `<div class="item">${op ? `<select id="s-${r.id}-${i.orig}" data-t="${r.id}-${i.orig}" aria-label="Alimento, ${r.nome}">${op.map(o => `<option value="${o}" ${o === i.id ? 'selected' : ''}>${ALIMENTOS[o].nome}</option>`).join('')}</select>` : `<span>${a.nome}</span>`}<b>${a.qtd(i.q)}</b></div>`; }).join('')}</article>`).join('')}</div></section>
   <section><h2>Compras da semana</h2><div class="duas">${Object.keys(ALIMENTOS).filter(id => q[id]).map(id => { const [n, f] = ALIMENTOS[id].compra; return `<label class="compra"><input type="checkbox" id="c-${id}" data-c="${id}" ${ok.includes(id) ? 'checked' : ''}><span>${n}</span><b>${f(q[id])}</b></label>`; }).join('')}</div>
-  <div class="cols"><div><h3>Para dar certo</h3><ul><li>Sem fome? Beba a vitamina em qualquer hora do dia.</li><li>Água: uns 3 litros por dia, mais no calor.</li><li>Durma 8 horas.</li></ul></div><div><h3>Suplementos</h3><p>Whey não é necessário, a comida já cobre a proteína. Creatina, 3 a 5 g por dia, é o único que vale considerar.</p></div><div><h3>Cuidado</h3><p>Alergia, doença ou remédio de uso contínuo pedem ajuste com nutricionista ou médico.</p></div></div></section>`;
+  <div class="cols"><div><h3>Água por dia</h3><table><thead><tr><th>Dia</th>${colPeso.map(x => `<th>${nf(x, 1)} kg</th>`).join('')}</tr></thead><tbody>${['Sem treino', '1 treino', '2 treinos'].map((t, i) => `<tr><td>${t}</td>${colPeso.map(x => `<td>${litros(agua(x, i))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nota" style="margin-top:8px">São 35 ml por kg, mais 500 ml por treino que faz suar. No calor, beba mais. Divida ao longo do dia: urina amarelo-clara é bom sinal.</p></div>
+  <div><h3>Creatina: ${creatina(pesoAtual())} g por dia</h3><ul><li>${creatina(p.meta) === creatina(pesoAtual()) ? `A dose continua a mesma até os ${nf(p.meta, 1)} kg.` : `Perto dos ${nf(p.meta, 1)} kg, passe para ${creatina(p.meta)} g.`}</li><li>Tome todo dia, com água ou na vitamina. Não precisa de fase de saturação; o efeito completo vem em 3 a 4 semanas.</li><li>Use creatina monoidratada.</li><li>Não tome sem falar com o médico se tiver problema nos rins ou usar remédio contínuo. Avise também antes de exame de sangue, porque a creatinina pode subir.</li></ul></div>
+  <div><h3>Para dar certo</h3><ul><li>Sem fome? Beba a vitamina em qualquer hora do dia.</li><li>Durma 8 horas.</li><li>Whey não é necessário, a comida já cobre a proteína.</li></ul></div><div><h3>Cuidado</h3><p>Alergia, doença ou remédio de uso contínuo pedem ajuste com nutricionista ou médico.</p></div></div></section>`;
 };
 
 const formPeso = () => `<form class="linha" data-f="peso"><div><label for="w">Peso de hoje (kg)</label><input id="w" inputmode="decimal" autocomplete="off"></div><button class="pri">Salvar</button></form>`;
@@ -167,6 +178,7 @@ function verdicto(c) {
   const g = Math.round((n.kg - ref.kg) / (diaN(n.d) - diaN(ref.d)) * 700) * 10, r = `${g < 0 ? 'Perdendo' : 'Ganhando'} ${nf(Math.abs(g))} g por semana.`;
   const [min, max] = c.ganha ? [200, 500] : [-200, 200];
   if (g < min) return { texto: r + ' É pouco para a sua meta.', adj: 150 };
+  if (g > max && c.ganha && semanaPlano() <= 4) return { texto: r + ' No primeiro mês é comum subir 1 a 2 kg de água, pela creatina e por comer mais. Espere antes de mexer na dieta.' };
   if (g > max) return { texto: r + (c.ganha ? ' Rápido demais, o extra vira principalmente gordura.' : ' Está acima da manutenção.'), adj: -150 };
   return { texto: r + ' No ritmo, não mude nada.' };
 }
@@ -209,7 +221,7 @@ T.perfil = () => {
   <section><h2>Seus dados</h2>${formPerfil(p)}
   <div class="cols"><div><h2>Cópia de segurança</h2><p>${banco ? 'As anotações ficam na sua conta.' : 'As anotações ficam só neste aparelho e somem se você limpar os dados do navegador.'} Copie o texto e guarde numa nota para levar a outro lugar.</p><div class="botoes"><button data-a="copiar">Copiar anotações</button></div>
   <label for="bk" style="margin-top:16px">Para restaurar, cole o texto aqui</label><textarea id="bk" spellcheck="false" autocomplete="off"></textarea><div class="botoes"><button data-a="restaurar">Restaurar</button></div></div>
-  <div><h2>Recomeçar</h2><p>Apaga perfil, cargas, refeições marcadas e pesos.</p><div class="botoes"><button data-a="zerar">Apagar tudo</button></div></div></div></section>`;
+  <div><h2>Recomeçar</h2><p>Apaga perfil, cargas, água, refeições marcadas e pesos.</p><div class="botoes"><button data-a="zerar">Apagar tudo</button></div></div></div></section>`;
 };
 
 const atual = () => { const h = location.hash.slice(1); return T[h] && h !== 'inicio' ? h : 'hoje'; };
@@ -277,6 +289,8 @@ const A = {
   mais: () => descanso(Math.max(0, Math.ceil((fim - Date.now()) / 1000)) + 15),
   parar: para,
   comi: b => { const id = b.dataset.r; mudaDia(d => { const m = comidas(d); d.m = m.includes(id) ? m.filter(x => x !== id) : [...m, id]; if (!d.m.length) delete d.m; }); tela(); document.querySelector(`[data-r="${id}"]`)?.focus({ preventScroll: true }); },
+  bebi: b => { mudaDia(d => { d.a = limita((num(d.a) || 0) + +b.dataset.q, 0, 10000); if (!d.a) delete d.a; }); tela(); },
+  creatina: () => { mudaDia(d => { if (d.c) delete d.c; else d.c = 1; }); tela(); },
   concluir: () => { const f = doDia().t === dia; mudaDia(d => { if (f) delete d.t; else d.t = dia; }); tela(); if (!f) { para(); avisa('Treino concluído e salvo.'); } },
   troca: b => { const t = { ...S.trocas }, k = 'ex-' + b.dataset.x; if (t[k]) delete t[k]; else t[k] = 1; grava('trocas', Object.keys(t).length ? t : null); tela(); },
   ajusta: b => { const antes = perfil(); grava('perfil', { ...antes, adj: (antes.adj || 0) + +b.dataset.k, adjEm: iso() }); tela(); avisa('Dieta ajustada.', () => grava('perfil', antes)); },

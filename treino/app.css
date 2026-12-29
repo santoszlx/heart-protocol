@@ -35,6 +35,14 @@ input,select{width:100%;min-height:44px;border:1px solid var(--soft);border-radi
 .anilha{width:min(100%,460px);justify-self:end;display:block}
 .anilha text{font-family:var(--cond);font-weight:800;text-anchor:middle}
 .arco{transition:stroke-dashoffset .5s}
+/* água e creatina */
+.agua{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px 48px;padding-top:0}
+.nivel{height:22px;border-radius:11px;background:var(--field);border:1px solid var(--soft);overflow:hidden;margin-block:14px 12px}
+.nivel i{display:block;height:100%;background:light-dark(#1b66c9,#5aa2ff);transition:width .4s}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:right;padding:9px 0;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td:not(:first-child){font-weight:600}
 .semana{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:16px}
 .semana button{padding:8px 0;min-height:64px;line-height:1.2}
 .semana button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -128,6 +136,6 @@ body:has(#timer:not([hidden])) #aviso{bottom:calc(150px + env(safe-area-inset-bo
 @media(max-width:720px){
   .capa{grid-template-columns:1fr}
   .anilha{justify-self:center;width:min(86%,330px);margin-bottom:-6px}
-  .gp{grid-template-columns:1fr}
+  .gp,.agua{grid-template-columns:1fr}
 }
-@media(prefers-reduced-motion:reduce){.arco{transition:none}}
+@media(prefers-reduced-motion:reduce){.arco,.nivel i{transition:none}}
