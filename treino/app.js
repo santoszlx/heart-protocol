@@ -87,22 +87,27 @@ function sugestao(e) {
 // ------------------------------------------------------------- telas
 const T = {};
 let dia = new Date().getDay();
-const ABAS = [['hoje', 'Hoje', '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'], ['treino', 'Treino', '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>'], ['dieta', 'Dieta', '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4"/>'], ['peso', 'Peso', '<path d="M4 4h16v16H4zM8 9a5 5 0 0 1 8 0zM12 9l2-3"/>'], ['perfil', 'Perfil', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>']];
+const ico = (d, t = 24) => `<svg width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  raio: '<path d="M13 2 4 14h7l-1 8 10-13h-7z" fill="currentColor" stroke="none"/>', fogo: '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-2 1-3 3-3 5-1-1-2-2-2-3-3 2-5 4-5 7a7 7 0 0 0 7 7z"/>',
+  alvo: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>', agenda: '<path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5"/>',
+  halter: '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>', gota: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', prato: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4"/>',
+  balanca: '<path d="M4 4h16v16H4zM8 9a5 5 0 0 1 8 0zM12 9l2-3"/>', pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', pulso: '<path d="M2 12h4l3-8 5 16 3-8h5"/>', seta: '<path d="M4 12h16M14 6l6 6-6 6"/>',
+};
+const ABAS = [['hoje', 'Hoje', 'agenda'], ['treino', 'Treino', 'halter'], ['dieta', 'Dieta', 'prato'], ['peso', 'Peso', 'balanca'], ['perfil', 'Perfil', 'pessoa']];
+const enfase = t => t.replace(/(\S+)$/, '<em>$1</em>');
+const topo = (olho, titulo, sub = '') => `<p class="olho">${ico(I.raio, 16)}<span>${olho}</span></p><h1>${titulo}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`;
+const dado = (icone, nome, valor, un, id = '') => `<div class="dado">${ico(I[icone], 22)}<span>${nome}</span><b ${id ? `id="${id}"` : ''}>${valor} <i>${un}</i></b></div>`;
+const meses = kg => { const n = Math.max(1, Math.round(kg / RITMO / 4.345)); return [n, n === 1 ? 'mês' : 'meses']; };
+const emMeses = (de, ate) => ate > de ? 'Em ~' + meses(ate - de).join(' ') : 'Mantendo';
 
-function anilha(feito, alvo) {
-  const c = 2 * Math.PI * 172, p = Math.min(1, feito / alvo), dif = perfil().meta - perfil().peso;
-  const volta = dif > 0 ? `+${nf(dif, 1)} KG` : `${nf(perfil().meta, 1)} KG`;
-  return `<svg class="anilha" viewBox="0 0 400 400" role="img" aria-label="${nf(feito)} de ${nf(alvo)} kcal hoje">
-  <defs><path id="cima" d="M72 200a128 128 0 0 1 256 0"/><path id="baixo" d="M47 200a153 153 0 0 0 306 0"/><linearGradient id="bor" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#3b3033"/><stop offset="1" stop-color="#140c0e"/></linearGradient><linearGradient id="aco" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a79fa1"/></linearGradient></defs>
-  <circle cx="206" cy="208" r="188" fill="#0004"/><circle cx="200" cy="200" r="188" fill="url(#bor)"/>
-  <circle cx="200" cy="200" r="172" fill="none" stroke="#ffffff2b" stroke-width="13"/>
-  <circle class="arco" cx="200" cy="200" r="172" fill="none" stroke="#ffce1f" stroke-width="13" stroke-linecap="round" transform="rotate(-90 200 200)" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p)}" ${p ? '' : 'opacity="0"'}/>
-  <text fill="#fff" font-size="36"><textPath href="#cima" startOffset="50%">${volta}</textPath></text><text fill="#fff" font-size="36"><textPath href="#baixo" startOffset="50%">${volta}</textPath></text>
-  <circle cx="200" cy="200" r="104" fill="#0a0506"/><circle cx="200" cy="200" r="98" fill="url(#aco)"/>
-  <text x="200" y="212" font-size="62" fill="#1a1012">${nf(feito)}</text><text x="200" y="242" font-size="23" fill="#3b3033">de ${nf(alvo)} kcal</text></svg>`;
-}
+// Os dois bonecos com os cartões de peso, como na primeira tela.
+const palco = (kgAgora, p) => `<div class="palco"><div class="nomes"><span>Você agora</span><span id="v-em">${emMeses(kgAgora, p.meta)}</span></div><div class="boneco3d" id="boneco"></div></div>
+  <div class="dupla"><div class="dado"><b id="v-peso">${nf(kgAgora, 1)} kg</b><small id="v-imc">${nf(p.alt)} cm, IMC ${nf(imc(kgAgora, p.alt), 1)}</small></div><div class="dado meta"><b id="v-meta">${nf(p.meta, 1)} kg</b><small id="v-imcm">${nf(p.alt)} cm, IMC ${nf(imc(p.meta, p.alt), 1)}</small></div></div>`;
+const corposDe = (kg, p) => [{ imc: imc(kg, p.alt), alt: p.alt, sexo: p.sexo }, { imc: imc(p.meta, p.alt), alt: p.alt, sexo: p.sexo }];
+
 const refeicaoTopo = (r, d) => { const m = macros(r.itens), ok = comidas(d).includes(r.id); return `<div class="refc"><div><h3>${r.nome}</h3><small>${r.hora}, ${nf(m[0])} kcal, ${nf(m[1])} g de proteína</small></div><button class="ok" data-a="comi" data-r="${r.id}" aria-pressed="${ok}" aria-label="Comi: ${r.nome}">${CHECK}</button></div>`; };
-
+const feitosNaSemana = () => { const seg = diaN(segunda()); return SEMANA.filter((_, i) => doDia(isoN(seg + i)).t != null).length; };
 function diasSemana(alvo) {
   const seg = diaN(segunda());
   return `<div class="semana" role="group" aria-label="Dias da semana">${SEMANA.map((d, i) => {
@@ -110,32 +115,30 @@ function diasSemana(alvo) {
     return `<button data-a="${alvo}" data-d="${d}" class="${f ? 'feito' : ''}" aria-pressed="${d === (alvo === 'irdia' ? new Date().getDay() : dia)}" aria-label="${DIAL[d]}: ${t ? t.nome : 'sem musculação'}${f ? ', treino feito' : ''}">${DIA[d]}<i>${f ? '✓' : t ? '•' : '–'}</i></button>`; }).join('')}</div>`;
 }
 
-function aguaHoje(d) {
-  const n = treinosNoDia(new Date().getDay(), perfil().ativ), alvo = agua(pesoAtual(), n), ml = num(d.a) || 0, g = creatina(pesoAtual());
-  return `<section class="agua"><div><h2>Água: ${litros(ml)} de ${litros(alvo)}</h2><div class="nivel" role="img" aria-label="${litros(ml)} de ${litros(alvo)}"><i style="width:${Math.min(100, ml / alvo * 100)}%"></i></div>
-  <div class="botoes"><button id="ag250" data-a="bebi" data-q="250">+ 250 ml</button><button id="ag500" data-a="bebi" data-q="500">+ 500 ml</button>${ml ? '<button id="agm" data-a="bebi" data-q="-250">Tirar 250 ml</button>' : ''}</div></div>
-  <div><div class="refc"><h2>Creatina: ${g} g</h2><button class="ok" id="cr" data-a="creatina" aria-pressed="${!!d.c}" aria-label="Tomei a creatina">${CHECK}</button></div><p class="nota">Todo dia, mesmo sem treino, em qualquer horário.</p></div></section>`;
+function aguaHoje(d, alvo) {
+  const ml = num(d.a) || 0, g = creatina(pesoAtual());
+  return `<section class="bloco agua"><h2>Água: ${litros(ml)} de ${litros(alvo)}</h2><div class="nivel" role="img" aria-label="${litros(ml)} de ${litros(alvo)}"><i style="width:${Math.min(100, ml / alvo * 100)}%"></i></div>
+  <div class="botoes"><button id="ag250" data-a="bebi" data-q="250">+ 250 ml</button><button id="ag500" data-a="bebi" data-q="500">+ 500 ml</button>${ml ? '<button id="agm" data-a="bebi" data-q="-250">Tirar 250 ml</button>' : ''}</div></section>
+  <section class="bloco"><div class="refc"><div><h2>Creatina: ${g} g</h2><small>Todo dia, mesmo sem treino, em qualquer horário.</small></div><button class="ok" id="cr" data-a="creatina" aria-pressed="${!!d.c}" aria-label="Tomei a creatina">${CHECK}</button></div></section>`;
 }
 T.hoje = () => {
-  const p = perfil(), h = new Date(), d = doDia(), t = TREINOS[h.getDay()], s = semanaPlano(), c = contas(p), m = menu(), ult = pesos().at(-1);
+  const p = perfil(), h = new Date(), hj = h.getDay(), d = doDia(), t = TREINOS[hj], s = semanaPlano(), c = contas(p), m = menu(), ult = pesos().at(-1), alvoAgua = agua(pesoAtual(), treinosNoDia(hj, p.ativ));
   const semPeso = !ult || diaN(iso()) - diaN(ult.d) >= 7;
-  return `<header class="topo"><div class="capa"><div>
-    <p class="data">${h.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}, semana ${s}</p>
-    <h1>${t ? t.nome : 'Hoje é dia sem musculação'}</h1>
-    <p>${d.t != null ? 'Treino concluído. Agora é comer e dormir bem.' : t ? fase(s).texto : p.ativ > 1.6 && SEGUNDO_TREINO[h.getDay()] ? SEGUNDO_TREINO[h.getDay()] : 'Descanse e coma igual aos outros dias.'}</p>
-    ${t ? `<button class="pri" data-a="irdia" data-d="${h.getDay()}">${d.t != null ? 'Ver treino' : 'Abrir treino'}</button>` : ''}
-    </div>${anilha(kcalFeitas(m, d), m.total[0])}</div></header>
-  <section><h2>Sua semana</h2>${diasSemana('irdia')}</section>
-  ${aguaHoje(d)}
-  <section class="comida"><h2>Refeições de hoje</h2><div class="refs">${m.refeicoes.map(r => `<article class="ref">${refeicaoTopo(r, d)}<p>${r.itens.map(i => ALIMENTOS[i.id].nome + ': ' + ALIMENTOS[i.id].qtd(i.q)).join('; ')}</p></article>`).join('')}</div></section>
-  <section><h2>${semPeso ? 'Hora de se pesar' : `Último peso: ${nf(ult.kg, 1)} kg`}</h2><p style="margin-top:8px">${semPeso ? 'Uma pesagem por semana, em jejum, mostra se a comida está certa.' : verdicto(c).texto}</p>${semPeso ? formPeso() : ''}</section>`;
+  return `<header class="quadro">${topo(`${DIAL[hj]}, semana ${s}`, t ? enfase(t.nome) : 'Dia de <em>descanso</em>', d.t != null ? 'Treino concluído. Agora é comer e dormir bem.' : t ? fase(s).texto : p.ativ > 1.6 && SEGUNDO_TREINO[hj] ? SEGUNDO_TREINO[hj] : 'Descanse da musculação e coma igual aos outros dias.')}
+  ${palco(pesoAtual(), p)}
+  <div class="trio">${dado('fogo', 'Comeu', nf(kcalFeitas(m, d)), 'kcal', 'k-comeu')}${dado('alvo', 'Para meta', nf(m.total[0]), 'kcal')}${dado('halter', 'Treinos', feitosNaSemana(), 'de 5')}</div>
+  ${t ? `<button class="pri cta" data-a="irdia" data-d="${hj}">${d.t != null ? 'Ver treino' : 'Abrir treino'}${ico(I.seta)}</button>` : ''}</header>
+  <section class="bloco"><h2>Sua semana</h2>${diasSemana('irdia')}</section>
+  ${aguaHoje(d, alvoAgua)}
+  ${m.refeicoes.map(r => `<section class="bloco">${refeicaoTopo(r, d)}<p class="lin">${r.itens.map(i => ALIMENTOS[i.id].nome + ': ' + ALIMENTOS[i.id].qtd(i.q)).join('; ')}</p></section>`).join('')}
+  <section class="bloco vermelho"><h2>${semPeso ? 'Hora de se pesar' : `Último peso: ${nf(ult.kg, 1)} kg`}</h2><p>${semPeso ? 'Uma pesagem por semana, em jejum, mostra se a comida está certa.' : verdicto(c).texto}</p>${semPeso ? formPeso() : ''}</section>`;
 };
 
 function cartao(e, fs) {
   const troca = !!S.trocas?.['ex-' + e.id], sg = sugestao(e), hj = historico(e).find(x => x.d === iso()), n = Math.max(seriesNaFase(e.series, fs), hj?.s.length || 0), tempo = e.unidade === 's';
   const u = tempo ? ' s' : '', ant = historico(e).filter(x => x.d < iso() && feitas(x).length).slice(-6).reverse();
   const resumo = x => feitas(x).map(i => (num(i.kg) != null ? nf(i.kg, 2) + ' kg × ' : '') + nf(i.r ?? 0) + u).join(', ');
-  return `<article class="ex" data-ex="${e.id}"><div class="exc"><h3>${troca ? e.troca : e.nome}</h3><b>${seriesNaFase(e.series, fs)} × ${e.min}–${e.max}${u}</b><small>${e.musculo}</small><small>descanso ${e.desc % 60 ? nf(e.desc / 60, 1) : e.desc / 60} min</small></div>
+  return `<article class="bloco ex" data-ex="${e.id}"><div class="exc"><h3>${troca ? e.troca : e.nome}</h3><b>${seriesNaFase(e.series, fs)} × ${e.min}–${e.max}${u}</b><small>${e.musculo}</small><small>descanso ${e.desc % 60 ? nf(e.desc / 60, 1) : e.desc / 60} min</small></div>
   <p class="dicas nota">${troca ? 'Você trocou este exercício. A dica do original não vale aqui; peça ajuda ao professor.' : e.dica}</p>
   ${sg.ult ? `<p class="nota ${sg.bateu ? 'sobe' : ''}">${sg.bateu ? (sg.kg != null ? `Você bateu o máximo. Suba para ${nf(sg.kg, 2)} kg.` : 'Você bateu o máximo. Hora de dificultar.') : `Última vez, ${br(sg.ult.d)}: ${resumo(sg.ult)}`}</p>` : ''}
   ${Array.from({ length: n }, (_, i) => { const v = hj?.s[i] || {}, a = sg.s?.[Math.min(i, sg.s.length - 1)]; const id = e.id + '-' + i;
@@ -146,28 +149,29 @@ T.treino = () => {
   const s = semanaPlano(), f = fase(s), t = TREINOS[dia], p = perfil(), dois = p.ativ > 1.6 && SEGUNDO_TREINO[dia];
   const vol = {}; Object.values(TREINOS).forEach(x => x.lista.forEach(e => { vol[e.musculo] = (vol[e.musculo] || 0) + seriesNaFase(e.series, f.id); }));
   const vs = Object.entries(vol).sort((a, b) => b[1] - a[1]), feito = doDia().t === dia;
-  return `<header class="topo"><h1>${DIAL[dia]}: ${t ? t.nome.toLowerCase() : 'sem musculação'}</h1><p>Semana ${s} do plano. ${f.texto}</p></header>
-  <section>${diasSemana('dia')}
-  ${t ? `<div class="cab"><h2>${t.lista.reduce((a, e) => a + seriesNaFase(e.series, f.id), 0)} séries</h2><p class="nota">Marque cada série para salvar e iniciar o descanso.</p></div><div class="exs">${t.lista.map(e => cartao(e, f.id)).join('')}</div>
-  <button class="pri" data-a="concluir" style="margin-top:22px;width:100%;max-width:420px">${feito ? 'Desmarcar treino concluído' : 'Concluir treino de hoje'}</button>` : `<div class="caixa"><h3>Descanso da musculação</h3><p>O músculo cresce na recuperação. A comida continua igual à dos outros dias.</p></div>`}
-  ${dois ? `<div class="caixa"><h3>Segundo treino do dia</h3><p>${dois}${dia === 6 ? '' : ' Se você já pratica um esporte, ele entra aqui, a umas 6 horas da musculação.'}</p></div>` : ''}
-  <div class="cols"><div><h3>Como subir a carga</h3><ol><li>Comece com um peso que deixe 2 repetições sobrando. No agachamento, supino e stiff, comece só com a barra.</li><li>Repita o peso até fazer o máximo de repetições em todas as séries. O site avisa quando subir.</li><li>Antes do primeiro exercício, faça 5 minutos de bike e 2 ou 3 séries leves dele.</li></ol></div>
-  <div><h3>Séries por músculo nesta semana</h3>${vs.map(([n, v]) => `<div class="vol"><span>${n}</span><i style="width:${v / vs[0][1] * 100}%"></i><b>${v}</b></div>`).join('')}</div>
-  <div><h3>Pare o treino se sentir</h3><p>Dor no peito, desmaio, falta de ar fora do normal ou dor aguda na articulação. Procure atendimento. Emergência: SAMU 192.</p></div></div></section>`;
+  return `<header class="quadro">${topo(`${DIAL[dia]}, semana ${s}`, t ? enfase(t.nome) : 'Dia de <em>descanso</em>', t ? f.texto : 'O músculo cresce na recuperação. A comida continua igual.')}
+  ${diasSemana('dia')}${t ? `<p class="fim">${t.lista.reduce((a, e) => a + seriesNaFase(e.series, f.id), 0)} séries. Marque cada uma para salvar e iniciar o descanso.</p>` : ''}</header>
+  ${t ? t.lista.map(e => cartao(e, f.id)).join('') + `<button class="pri cta" data-a="concluir" style="margin-top:0">${feito ? 'Desmarcar treino concluído' : 'Concluir treino de hoje'}</button>` : ''}
+  ${dois ? `<section class="bloco vermelho"><h2>Segundo treino do dia</h2><p>${dois}${dia === 6 ? '' : ' Se você já pratica um esporte, ele entra aqui, a umas 6 horas da musculação.'}</p></section>` : ''}
+  <div class="cols"><section class="bloco"><h3>Como subir a carga</h3><ol><li>Comece com um peso que deixe 2 repetições sobrando. No agachamento, supino e stiff, comece só com a barra.</li><li>Repita o peso até fazer o máximo de repetições em todas as séries. O site avisa quando subir.</li><li>Antes do primeiro exercício, faça 5 minutos de bike e 2 ou 3 séries leves dele.</li></ol></section>
+  <section class="bloco"><h3>Séries por músculo nesta semana</h3>${vs.map(([n, v]) => `<div class="vol"><span>${n}</span><i style="width:${v / vs[0][1] * 100}%"></i><b>${v}</b></div>`).join('')}</section></div>
+  <section class="bloco"><h3>Pare o treino se sentir</h3><p>Dor no peito, desmaio, falta de ar fora do normal ou dor aguda na articulação. Procure atendimento. Emergência: SAMU 192.</p></section>`;
 };
 
 T.dieta = () => {
   const p = perfil(), colPeso = [...new Set([pesoAtual(), p.meta])], m = menu(), d = doDia(), c = contas(p), sem = segunda(), ok = S.compras?.sem === sem && Array.isArray(S.compras.ok) ? S.compras.ok : [];
   const q = {}; m.refeicoes.forEach(r => r.itens.forEach(i => { q[i.id] = (q[i.id] || 0) + i.q * 7; }));
-  return `<header class="topo"><h1>${nf(Math.round(m.total[0] / 10) * 10)} kcal por dia</h1><p>Seu gasto estimado é ${nf(c.gasto)} kcal${c.ganha ? ' e o resto é para ganhar peso' : ''}. Você já marcou ${nf(kcalFeitas(m, d))} kcal hoje.</p>
-  <div class="num">${['Proteína', 'Carboidrato', 'Gordura'].map((n, i) => `<div><b>${nf(m.total[i + 1])} g</b><span>${n}</span></div>`).join('')}</div></header>
-  <section class="comida"><h2>Cardápio do dia</h2><p style="margin-top:8px">Pese arroz, feijão e carnes depois de prontos. Toque no nome com seta para trocar o alimento; a quantidade muda para manter as calorias.</p>
-  <div class="refs">${m.refeicoes.map(r => `<article class="ref">${refeicaoTopo(r, d)}${r.itens.map(i => { const op = TROCAS[i.orig], a = ALIMENTOS[i.id];
-    return `<div class="item">${op ? `<select id="s-${r.id}-${i.orig}" data-t="${r.id}-${i.orig}" aria-label="Alimento, ${r.nome}">${op.map(o => `<option value="${o}" ${o === i.id ? 'selected' : ''}>${ALIMENTOS[o].nome}</option>`).join('')}</select>` : `<span>${a.nome}</span>`}<b>${a.qtd(i.q)}</b></div>`; }).join('')}</article>`).join('')}</div></section>
-  <section><h2>Compras da semana</h2><div class="duas">${Object.keys(ALIMENTOS).filter(id => q[id]).map(id => { const [n, f] = ALIMENTOS[id].compra; return `<label class="compra"><input type="checkbox" id="c-${id}" data-c="${id}" ${ok.includes(id) ? 'checked' : ''}><span>${n}</span><b>${f(q[id])}</b></label>`; }).join('')}</div>
-  <div class="cols"><div><h3>Água por dia</h3><table><thead><tr><th>Dia</th>${colPeso.map(x => `<th>${nf(x, 1)} kg</th>`).join('')}</tr></thead><tbody>${['Sem treino', '1 treino', '2 treinos'].map((t, i) => `<tr><td>${t}</td>${colPeso.map(x => `<td>${litros(agua(x, i))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nota" style="margin-top:8px">São 35 ml por kg, mais 500 ml por treino que faz suar. No calor, beba mais. Divida ao longo do dia: urina amarelo-clara é bom sinal.</p></div>
-  <div><h3>Creatina: ${creatina(pesoAtual())} g por dia</h3><ul><li>${creatina(p.meta) === creatina(pesoAtual()) ? `A dose continua a mesma até os ${nf(p.meta, 1)} kg.` : `Perto dos ${nf(p.meta, 1)} kg, passe para ${creatina(p.meta)} g.`}</li><li>Tome todo dia, com água ou na vitamina. Não precisa de fase de saturação; o efeito completo vem em 3 a 4 semanas.</li><li>Use creatina monoidratada.</li><li>Não tome sem falar com o médico se tiver problema nos rins ou usar remédio contínuo. Avise também antes de exame de sangue, porque a creatinina pode subir.</li></ul></div>
-  <div><h3>Para dar certo</h3><ul><li>Sem fome? Beba a vitamina em qualquer hora do dia.</li><li>Durma 8 horas.</li><li>Whey não é necessário, a comida já cobre a proteína.</li></ul></div><div><h3>Cuidado</h3><p>Alergia, doença ou remédio de uso contínuo pedem ajuste com nutricionista ou médico.</p></div></div></section>`;
+  const feito = kcalFeitas(m, d);
+  return `<header class="quadro">${topo('Dieta do dia', `<em>${nf(Math.round(m.total[0] / 10) * 10)} kcal</em> em 6 refeições`, `Seu gasto estimado é ${nf(c.gasto)} kcal${c.ganha ? ' e o resto é para ganhar peso' : ''}.`)}
+  <div class="trio">${['Proteína', 'Carbo', 'Gordura'].map((n, i) => `<div class="dado"><span>${n}</span><b>${nf(m.total[i + 1])} <i>g</i></b></div>`).join('')}</div>
+  <div class="nivel" style="margin-top:22px" role="img" aria-label="${nf(feito)} de ${nf(m.total[0])} kcal"><i style="width:${Math.min(100, feito / m.total[0] * 100)}%"></i></div><p class="fim" style="margin-top:0">Você marcou ${nf(feito)} kcal hoje. Pese arroz, feijão e carnes depois de prontos. Toque num alimento com seta para trocar.</p></header>
+  ${m.refeicoes.map(r => `<section class="bloco">${refeicaoTopo(r, d)}${r.itens.map(i => { const op = TROCAS[i.orig], a = ALIMENTOS[i.id];
+    return `<div class="item">${op ? `<select id="s-${r.id}-${i.orig}" data-t="${r.id}-${i.orig}" aria-label="Alimento, ${r.nome}">${op.map(o => `<option value="${o}" ${o === i.id ? 'selected' : ''}>${ALIMENTOS[o].nome}</option>`).join('')}</select>` : `<span>${a.nome}</span>`}<b>${a.qtd(i.q)}</b></div>`; }).join('')}</section>`).join('')}
+  <section class="bloco"><h2>Compras da semana</h2><div class="duas">${Object.keys(ALIMENTOS).filter(id => q[id]).map(id => { const [n, f] = ALIMENTOS[id].compra; return `<label class="compra"><input type="checkbox" id="c-${id}" data-c="${id}" ${ok.includes(id) ? 'checked' : ''}><span>${n}</span><b>${f(q[id])}</b></label>`; }).join('')}</div></section>
+  <div class="cols"><section class="bloco"><h3>Água por dia</h3><table><thead><tr><th>Dia</th>${colPeso.map(x => `<th>${nf(x, 1)} kg</th>`).join('')}</tr></thead><tbody>${['Sem treino', '1 treino', '2 treinos'].map((t, i) => `<tr><td>${t}</td>${colPeso.map(x => `<td>${litros(agua(x, i))}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="nota" style="margin-top:10px">São 35 ml por kg, mais 500 ml por treino que faz suar. No calor, beba mais. Divida ao longo do dia: urina amarelo-clara é bom sinal.</p></section>
+  <section class="bloco"><h3>Creatina: ${creatina(pesoAtual())} g por dia</h3><ul><li>${creatina(p.meta) === creatina(pesoAtual()) ? `A dose continua a mesma até os ${nf(p.meta, 1)} kg.` : `Perto dos ${nf(p.meta, 1)} kg, passe para ${creatina(p.meta)} g.`}</li><li>Tome todo dia, com água ou na vitamina. Não precisa de fase de saturação; o efeito completo vem em 3 a 4 semanas.</li><li>Use creatina monoidratada.</li><li>Não tome sem falar com o médico se tiver problema nos rins ou usar remédio contínuo. Avise também antes de exame de sangue, porque a creatinina pode subir.</li></ul></section>
+  <section class="bloco"><h3>Para dar certo</h3><ul><li>Sem fome? Beba a vitamina em qualquer hora do dia.</li><li>Durma 8 horas.</li><li>Whey não é necessário, a comida já cobre a proteína.</li></ul></section>
+  <section class="bloco"><h3>Cuidado</h3><p>Alergia, doença ou remédio de uso contínuo pedem ajuste com nutricionista ou médico.</p></section></div>`;
 };
 
 const formPeso = () => `<form class="linha" data-f="peso"><div><label for="w">Peso de hoje (kg)</label><input id="w" inputmode="decimal" autocomplete="off"></div><button class="pri">Salvar</button></form>`;
@@ -184,11 +188,11 @@ function verdicto(c) {
 }
 T.peso = () => {
   const p = perfil(), c = contas(p), W = pesos(), n = W.at(-1), v = verdicto(c), at = n?.kg ?? p.peso, falta = p.meta - at;
-  return `<header class="topo"><h1>${falta > 0 ? `Faltam ${nf(falta, 1)} kg para a meta` : 'Meta de peso alcançada'}</h1><div class="num"><div><b>${nf(at, 1)} kg</b><span>${n ? 'Agora' : 'No início'}</span></div><div><b>${nf(p.meta, 1)} kg</b><span>Meta</span></div><div><b>${nf(imc(at, p.alt), 1)}</b><span>IMC</span></div></div></header>
-  <section><p>Pese-se uma vez por semana, no mesmo dia, em jejum e depois de ir ao banheiro.</p>${formPeso()}
-  <div class="gp"><svg id="graf" role="img" aria-label="Gráfico do peso registrado e da linha até a meta"></svg>
-  <div><p class="verd">${v.texto}</p>${v.adj ? `<button class="pri" style="margin-top:12px" data-a="ajusta" data-k="${v.adj}">${v.adj > 0 ? 'Somar' : 'Tirar'} 150 kcal da dieta</button>` : ''}
-  <ul class="lista">${[...W].reverse().map(x => `<li><span>${br(x.d)}</span><b>${nf(x.kg, 1)} kg</b><button data-a="apaga" data-d="${esc(x.d)}" aria-label="Apagar peso de ${br(x.d)}">Apagar</button></li>`).join('')}</ul></div></div></section>`;
+  return `<header class="quadro">${topo('Evolução do peso', falta > 0 ? `Faltam <em>${nf(falta, 1)} kg</em> para a meta` : 'Meta de peso <em>alcançada</em>', 'Pese-se uma vez por semana, no mesmo dia, em jejum e depois de ir ao banheiro.')}
+  <div class="trio"><div class="dado"><span>${n ? 'Agora' : 'Início'}</span><b>${nf(at, 1)} <i>kg</i></b></div><div class="dado meta"><span>Meta</span><b>${nf(p.meta, 1)} <i>kg</i></b></div><div class="dado"><span>IMC</span><b>${nf(imc(at, p.alt), 1)}</b></div></div></header>
+  <section class="bloco">${formPeso()}<svg id="graf" role="img" aria-label="Gráfico do peso registrado e da linha até a meta"></svg></section>
+  <section class="bloco vermelho"><p class="verd" style="margin:0">${v.texto}</p>${v.adj ? `<button class="pri" style="margin-top:14px" data-a="ajusta" data-k="${v.adj}">${v.adj > 0 ? 'Somar 150 kcal à' : 'Tirar 150 kcal da'} dieta</button>` : ''}
+  <ul class="lista">${[...W].reverse().map(x => `<li><span>${br(x.d)}</span><b>${nf(x.kg, 1)} kg</b><button data-a="apaga" data-d="${esc(x.d)}" aria-label="Apagar peso de ${br(x.d)}">Apagar</button></li>`).join('')}</ul></section>`;
 };
 function grafico() {
   const s = $('graf'), w = s?.clientWidth; if (!w) return;
@@ -200,28 +204,50 @@ function grafico() {
   const x0 = xf(diaN(p.ini));
   o += `<line x1="${X(x0)}" y1="${Y(p.peso)}" x2="${X(Math.min(wmax, x0 + sem))}" y2="${Y(p.meta)}" stroke="var(--soft)" stroke-width="2" stroke-dasharray="6 5"/><text x="${X(sem) - 6}" y="${Y(p.meta) - 9}" text-anchor="end" style="fill:var(--ink);font-weight:600">Meta: ${nf(p.meta, 1)} kg</text>`;
   const P = W.map(x => [X(xf(diaN(x.d))), Y(x.kg), x]);
-  if (P.length > 1) o += `<polyline fill="none" stroke="var(--bar)" stroke-width="2.5" points="${P.map(a => a[0] + ',' + a[1]).join(' ')}"/>`;
+  if (P.length > 1) o += `<polyline fill="none" stroke="#ff2020" stroke-width="2.5" points="${P.map(a => a[0] + ',' + a[1]).join(' ')}"/>`;
   s.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  s.innerHTML = o + P.map(a => `<g><title>${br(a[2].d)}: ${nf(a[2].kg, 1)} kg</title><circle cx="${a[0]}" cy="${a[1]}" r="14" fill="transparent"/><circle cx="${a[0]}" cy="${a[1]}" r="5" fill="var(--bar)" stroke="var(--bg)" stroke-width="2"/></g>`).join('');
+  s.innerHTML = o + P.map(a => `<g><title>${br(a[2].d)}: ${nf(a[2].kg, 1)} kg</title><circle cx="${a[0]}" cy="${a[1]}" r="14" fill="transparent"/><circle cx="${a[0]}" cy="${a[1]}" r="5" fill="#ff2020" stroke="var(--quadro)" stroke-width="2"/></g>`).join('');
 }
 
-const ATIV = [[1.55, '1 treino por dia, 5 dias por semana'], [1.725, '2 treinos por dia em 2 ou 3 dias da semana'], [1.9, '2 treinos por dia, quase todo dia']];
-function formPerfil(p, novo) {
-  const c = (id, r, v, ex) => `<div><label for="${id}">${r}</label><input id="${id}" inputmode="decimal" autocomplete="off" required value="${num(v) != null ? nf(v, 1) : ''}" placeholder="${ex}"></div>`;
-  return `<form class="perfil" data-f="perfil" novalidate><div><label for="p-sexo">Sexo biológico</label><select id="p-sexo"><option value="m">Masculino</option><option value="f" ${p.sexo === 'f' ? 'selected' : ''}>Feminino</option></select></div>
-  ${c('p-idade', 'Idade', p.idade, 'anos')}${c('p-alt', 'Altura (cm)', p.alt, 'cm')}${c('p-peso', novo ? 'Peso atual (kg)' : 'Peso no início (kg)', p.peso, 'kg')}${c('p-meta', 'Peso desejado (kg)', p.meta, 'kg')}
-  <div class="larga"><label for="p-ativ">Quanto você treina, de verdade</label><select id="p-ativ">${ATIV.map(([v, t]) => `<option value="${v}" ${+p.ativ === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
-  <div class="larga"><p class="erro" id="p-erro" role="alert"></p><button class="pri">${novo ? 'Montar meu plano' : 'Salvar mudanças'}</button></div></form>`;
+
+const ATIV = [[1.2, 'Sedentário', 'Sem exercício. Ao começar os treinos deste plano, mude para Moderado.'], [1.375, 'Leve', 'Exercício 1 a 3 dias por semana. Com os 5 treinos deste plano, use Moderado.'], [1.55, 'Moderado', '1 treino por dia, 5 dias por semana'], [1.725, 'Intenso', '2 treinos por dia em 2 ou 3 dias da semana'], [1.9, 'Atleta', '2 treinos por dia, quase todo dia']];
+const PADRAO = { sexo: 'm', idade: 25, alt: 172, peso: 65, meta: 72, ativ: 1.55 };
+const DESLIZA = [['idade', 'Idade', 18, 80, 'anos'], ['alt', 'Altura', 140, 210, 'cm'], ['peso', 'Peso atual', 40, 150, 'kg'], ['meta', 'Peso desejado', 40, 150, 'kg']];
+function calculadora(p, novo) {
+  const c = contas(p);
+  return `<form class="quadro" data-f="perfil" novalidate>${topo('Visualizador 3D', 'Veja sua <em>transformação</em> em 3D', 'Cálculos com a fórmula Mifflin-St Jeor. Gire os bonecos com o dedo ou o mouse.')}
+  ${palco(p.peso, p)}
+  <div class="trio">${dado('fogo', 'Gasto/dia', nf(c.gasto), 'kcal', 'v-gasto')}${dado('alvo', 'Para meta', nf(c.alvo), 'kcal', 'v-alvo')}${dado('agenda', 'Tempo', p.meta > p.peso ? '~' + meses(p.meta - p.peso)[0] : '–', p.meta > p.peso ? meses(p.meta - p.peso)[1] : '', 'v-tempo')}</div>
+  <fieldset class="campo"><legend class="rot">${ico(I.pessoa, 20)}Sexo biológico</legend><div class="ops" style="--n:2">${[['m', 'Masculino'], ['f', 'Feminino']].map(([v, n]) => `<label class="op"><input type="radio" name="sexo" id="p-sexo-${v}" value="${v}" ${p.sexo === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
+  ${DESLIZA.map(([k, n, a, b, u]) => `<div class="campo ${k === 'meta' ? 'meta-peso' : ''}"><label class="rot" for="p-${k}">${k === 'peso' && !novo ? 'Peso no início' : n}<output id="o-${k}" for="p-${k}">${nf(p[k])} ${u}</output></label><input type="range" id="p-${k}" min="${a}" max="${b}" step="1" value="${p[k]}"></div>`).join('')}
+  <fieldset class="campo ativ"><legend class="rot">${ico(I.pulso, 20)}Ritmo de atividade</legend><div class="ops" style="--n:5">${ATIV.map(([v, n]) => `<label class="op"><input type="radio" name="ativ" id="p-ativ-${v * 1000}" value="${v}" ${p.ativ === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div><p class="explica" id="v-ativ">${ATIV.find(a => a[0] === p.ativ)[2]}</p></fieldset>
+  <p class="erro" id="p-erro" role="alert"></p>
+  <button class="pri cta">${novo ? 'Montar meu plano' : 'Salvar mudanças'}${ico(I.seta)}</button>
+  <p class="fim">Estimativa com erro de uns 10%. O resultado depende de comida, sono, genética e constância. Os bonecos são ilustração.</p></form>`;
 }
-T.inicio = () => `<header class="topo"><h1>Monte seu treino e sua dieta</h1><p>Musculação 5 dias por semana e 6 refeições em gramas, para ganhar ou manter peso.</p></header><section><h2>Seus dados</h2><p style="margin-top:8px">${banco ? 'Ficam salvos só na sua conta.' : 'Ficam salvos só neste aparelho e não são enviados a ninguém.'}</p>${formPerfil(window.PERFIL || {}, true)}</section>`;
+function lePerfil() {
+  const f = document.querySelector('form[data-f=perfil]'), v = k => +$('p-' + k).value, a = perfil();
+  return { sexo: f.elements.sexo.value, idade: v('idade'), alt: v('alt'), peso: v('peso'), meta: v('meta'), ativ: +f.elements.ativ.value, ini: a?.ini || iso(), adj: a?.adj || 0, ...(a?.adjEm ? { adjEm: a.adjEm } : {}) };
+}
+// Move os bonecos e as contas enquanto a pessoa arrasta. O plano é para ganhar ou manter, então a meta nunca fica abaixo do peso.
+function aoVivo() {
+  if (+$('p-meta').value < +$('p-peso').value) $('p-meta').value = $('p-peso').value;
+  const p = lePerfil(), c = contas(p), t = (i, s) => { $(i).textContent = s; }, un = (i, a, b) => { $(i).innerHTML = `${a} <i>${b}</i>`; };
+  for (const [k, , , , u] of DESLIZA) t('o-' + k, `${nf(p[k])} ${u}`);
+  t('v-em', emMeses(p.peso, p.meta)); t('v-peso', nf(p.peso) + ' kg'); t('v-meta', nf(p.meta) + ' kg');
+  t('v-imc', `${p.alt} cm, IMC ${nf(imc(p.peso, p.alt), 1)}`); t('v-imcm', `${p.alt} cm, IMC ${nf(imc(p.meta, p.alt), 1)}`);
+  un('v-gasto', nf(c.gasto), 'kcal'); un('v-alvo', nf(c.alvo), 'kcal');
+  if (p.meta > p.peso) un('v-tempo', '~' + meses(p.meta - p.peso)[0], meses(p.meta - p.peso)[1]); else un('v-tempo', '–', '');
+  t('v-ativ', ATIV.find(a => a[0] === p.ativ)[2]); t('p-erro', erroPerfil(p));
+  Bonecos.atualiza(...corposDe(p.peso, p));
+}
+T.inicio = () => calculadora({ ...PADRAO, ...window.PERFIL }, true) + `<p class="nota" style="text-align:center">${banco ? 'Seus dados ficam salvos só na sua conta.' : 'Seus dados ficam só neste aparelho e não são enviados a ninguém.'}</p>`;
 T.perfil = () => {
-  const p = perfil(), c = contas(p);
-  return `<header class="topo"><h1>Perfil</h1><div class="num"><div><b>${nf(c.basal)}</b><span>kcal em repouso</span></div><div><b>${nf(c.gasto)}</b><span>kcal com treino</span></div><div><b>${nf(c.alvo)}</b><span>kcal de meta</span></div></div>
-  <p style="margin-top:14px">Fórmula Mifflin-St Jeor, com erro de uns 10%.${p.adj ? ` Inclui ${p.adj > 0 ? '+' : ''}${nf(p.adj)} kcal de ajuste pela balança.` : ''}${c.limitado ? ` O cardápio só vai de ${nf(KCAL_MIN)} a ${nf(KCAL_MAX)} kcal, então a meta foi limitada.` : ''}</p></header>
-  <section><h2>Seus dados</h2>${formPerfil(p)}
-  <div class="cols"><div><h2>Cópia de segurança</h2><p>${banco ? 'As anotações ficam na sua conta.' : 'As anotações ficam só neste aparelho e somem se você limpar os dados do navegador.'} Copie o texto e guarde numa nota para levar a outro lugar.</p><div class="botoes"><button data-a="copiar">Copiar anotações</button></div>
-  <label for="bk" style="margin-top:16px">Para restaurar, cole o texto aqui</label><textarea id="bk" spellcheck="false" autocomplete="off"></textarea><div class="botoes"><button data-a="restaurar">Restaurar</button></div></div>
-  <div><h2>Recomeçar</h2><p>Apaga perfil, cargas, água, refeições marcadas e pesos.</p><div class="botoes"><button data-a="zerar">Apagar tudo</button></div></div></div></section>`;
+  const p = perfil(), c = contas(p), obs = [p.adj ? `A meta inclui ${p.adj > 0 ? '+' : ''}${nf(p.adj)} kcal de ajuste pela balança.` : '', c.limitado ? `O cardápio vai de ${nf(KCAL_MIN)} a ${nf(KCAL_MAX)} kcal, então a meta foi limitada.` : ''].filter(Boolean).join(' ');
+  return calculadora(p) + (obs ? `<section class="bloco vermelho"><p style="margin:0">${obs}</p></section>` : '') + `
+  <section class="bloco"><h2>Cópia de segurança</h2><p>${banco ? 'As anotações ficam na sua conta.' : 'As anotações ficam só neste aparelho e somem se você limpar os dados do navegador.'} Copie o texto e guarde numa nota para levar a outro lugar.</p><div class="botoes"><button data-a="copiar">Copiar anotações</button></div>
+  <label class="nota" for="bk" style="display:block;margin:18px 0 6px">Para restaurar, cole o texto aqui</label><textarea id="bk" spellcheck="false" autocomplete="off"></textarea><div class="botoes"><button data-a="restaurar">Restaurar</button></div></section>
+  <section class="bloco"><h2>Recomeçar</h2><p>Apaga perfil, cargas, água, refeições marcadas e pesos.</p><div class="botoes"><button data-a="zerar">Apagar tudo</button></div></section>`;
 };
 
 const atual = () => { const h = location.hash.slice(1); return T[h] && h !== 'inicio' ? h : 'hoje'; };
@@ -231,8 +257,9 @@ function tela() {
   const tem = !!perfil(), v = tem ? atual() : 'inicio', foco = document.activeElement?.id, y = scrollY;
   const abertos = [...document.querySelectorAll('details[open]')].map(d => d.closest('.ex')?.dataset.ex);
   $('tela').innerHTML = T[v]();
+  if ($('boneco')) { const p = perfil() || { ...PADRAO, ...window.PERFIL }; Bonecos.mostra($('boneco'), ...corposDe(v === 'hoje' ? pesoAtual() : p.peso, p)); }
   $('abas').hidden = !tem;
-  $('abas').innerHTML = ABAS.map(([id, n, i]) => `<a href="#${id}" ${id === v ? 'aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${i}</svg>${n}</a>`).join('');
+  $('abas').innerHTML = ABAS.map(([id, n, i]) => `<a href="#${id}" ${id === v ? 'aria-current="page"' : ''}>${ico(I[i])}${n}</a>`).join('');
   if (v !== anterior) { scrollTo(0, 0); if (anterior) $('tela').focus({ preventScroll: true }); }
   else { abertos.forEach(x => document.querySelector(`[data-ex="${x}"] details`)?.setAttribute('open', '')); scrollTo(0, y); if (foco) $(foco)?.focus({ preventScroll: true }); }
   anterior = v;
@@ -325,11 +352,12 @@ document.addEventListener('submit', e => {
     const v = num($('w').value); if (v == null || v < 35 || v > 200) return avisa('Digite um peso entre 35 e 200 kg.');
     grava('peso-' + iso(), { kg: Math.round(v * 10) / 10 }); $('w').value = ''; $('w').blur(); tela(); avisa('Peso salvo.');
   } else {
-    const v = k => num($('p-' + k).value), a = perfil(), p = { sexo: $('p-sexo').value, idade: v('idade'), alt: v('alt'), peso: v('peso'), meta: v('meta'), ativ: +$('p-ativ').value, ini: a?.ini || iso(), adj: a?.adj || 0, ...(a?.adjEm ? { adjEm: a.adjEm } : {}) };
+    const a = perfil(), p = lePerfil();
     const erro = erroPerfil(p); $('p-erro').textContent = erro; if (erro) return;
     grava('perfil', p); if (!a) location.hash = 'hoje'; tela(); avisa(a ? 'Perfil salvo.' : 'Plano pronto.');
   }
 });
+document.addEventListener('input', e => { if (e.target.closest('form[data-f=perfil]')) aoVivo(); });
 addEventListener('hashchange', tela);
 // Virou o dia com a página aberta: mostra o dia novo.
 let hojeAberto = iso();

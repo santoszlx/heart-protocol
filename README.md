@@ -75,7 +75,8 @@ com o servidor acima ligado, abra <http://localhost:5173/treino/>.
 | --- | --- |
 | `treino/dados.js` | Exercícios, alimentos, refeições e as contas de calorias |
 | `treino/app.js` | Telas, anotações e cronômetro |
-| `treino/app.css` | Visual, claro e escuro |
+| `treino/bonecos.js` | Bonecos 3D em WebGL, sem biblioteca |
+| `treino/app.css` | Visual preto e vermelho |
 | `treino/sw.js` | Abre sem internet depois da primeira visita |
 
 Perfil, cargas e pesos ficam só no `localStorage` do aparelho; nada disso vai

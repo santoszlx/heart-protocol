@@ -1,6 +1,6 @@
 // Funciona sem internet: busca na rede primeiro e usa a cópia guardada se falhar.
-const CACHE = 'treino-v1';
-const ARQUIVOS = ['./', 'index.html', 'app.css', 'dados.js', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
+const CACHE = 'treino-v2';
+const ARQUIVOS = ['./', 'index.html', 'app.css', 'dados.js', 'bonecos.js', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('treino-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
