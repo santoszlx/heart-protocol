@@ -85,7 +85,7 @@ const Medidor = (() => {
       const borda = s => { let i = x0 | 0, ult = i; for (let falha = 0; falha <= 3 && i > 0 && i < N - 1;) { i += s; if (em(i, y) > .5) { ult = i; falha = 0; } else falha++; } const d = em(ult, y), f = em(ult + s, y); return ult + s * (d - f > 0 ? (d - .5) / (d - f) : 0); };
       const e0 = borda(-1), e1 = borda(1); return { e0, e1, w: e1 - e0 };
     };
-    return { q, topo, base, alt: base - topo, corrida, e, cx, cy };
+    return { q, v: p.map(i => i.v), topo, base, alt: base - topo, corrida, e, cx, cy };
   }
   const mediana = v => { const s = v.filter(Number.isFinite).sort((a, b) => a - b); return s.length ? (s[(s.length - 1) >> 1] + s[s.length >> 1]) / 2 : null; };
   function frente(s, altura) {
@@ -105,6 +105,11 @@ const Medidor = (() => {
     const { q, corrida } = s, y = s.topo + yc * s.alt, x = media(media(q[11].x, q[12].x), media(q[23].x, q[24].x));
     const w = mediana([-2, -1, 0, 1, 2].map(d => corrida(x, y + d)?.w ?? NaN)); return w && w * altura / s.alt;
   }
+  // De lado: quanto a cabeça avança sobre o ombro. A espessura do tórax não entra: errou até 4 cm nos testes.
+  function perfilLateral(s, altura) {
+    const { q, v } = s, cm = altura / s.alt, [o, m] = v[7] + v[11] >= v[8] + v[12] ? [7, 11] : [8, 12], dir = Math.sign(q[0].x - media(q[7].x, q[8].x)) || 1;
+    return (q[o].x - q[m].x) * dir * cm;
+  }
   const volta = (l, f) => { const a = l / 2, b = f / 2, h = ((a - b) / (a + b)) ** 2; return Math.PI * (a + b) * (1 + 3 * h / (10 + Math.sqrt(4 - 3 * h))); };
 
   // --------------------------------------------------------- escolher momentos
@@ -120,7 +125,10 @@ const Medidor = (() => {
     const inteiroT = trechos.filter(s => s.some(i => Math.abs(i.giro) < .25 * max)), s = inteiroT.find(x => x[0].t > f.t) || inteiroT[0];
     const l = s && { t: media(s[0].t, s.at(-1).t) };
     if (!c && l) c = larga.filter(i => i.t > l.t).sort((x, y) => Math.abs(y.giro) - Math.abs(x.giro))[0];
-    return { f: f?.t, l: l?.t, c: c?.t };
+    // 45 graus: entre a frente e o lado, quando os ombros parecem ter uns 70% da largura.
+    const entre = f && l ? ok.filter(i => (i.t - f.t) * (i.t - l.t) <= 0) : [], q45 = i => Math.abs(Math.abs(i.giro) - .7 * max);
+    const o = entre.filter(i => q45(i) < .2 * max).sort((x, y) => q45(x) - q45(y))[0];
+    return { f: f?.t, l: l?.t, c: c?.t, o: o?.t };
   }
   async function procurar(filme, aviso = () => {}) {
     const M = await carregar(), fim = Math.min(filme.dur, 60), n = Math.round(Math.min(36, Math.max(14, fim * 3))), L = [];
@@ -140,24 +148,33 @@ const Medidor = (() => {
     else { const e = Math.min(W / c.width, H / c.height); x.drawImage(c, (W - c.width * e) / 2, (H - c.height * e) / 2, c.width * e, c.height * e); }
     return k;
   }
+  // Peito de perto, tirado do vídeo na resolução original: do queixo ao umbigo, sempre na mesma escala.
+  function recortaPeito({ v }, c, s) {
+    const k = document.createElement('canvas'), L = 720, z = v.videoWidth / c.width, corpo = s.alt / s.e * z; k.width = k.height = L;
+    const lado = .34 * corpo, X = i => (s.cx + (s.q[i].x - N / 2) / s.e) * z, Y = i => (s.cy + (s.q[i].y - N / 2) / s.e) * z;
+    const x = k.getContext('2d'), e = L / lado; x.fillStyle = '#141316'; x.fillRect(0, 0, L, L);
+    const x0 = media(X(11), X(12)) - lado / 2, y0 = media(Y(11), Y(12)) - .045 * corpo; x.drawImage(v, -x0 * e, -y0 * e, v.videoWidth * e, v.videoHeight * e);
+    return k;
+  }
   // Mede com os momentos escolhidos. Usa 5 quadros vizinhos de cada um e fica com a mediana.
-  async function medir(filme, mom, altura, aviso = () => {}, ladoCerto = true) {
-    const M = await carregar(), fotos = {}, F = [], P = []; let feito = 0; const passos = Object.values(mom).filter(t => t != null).length * 5;
+  async function medir(filme, mom, altura, aviso = () => {}, ladoCerto = true, peito = false) {
+    const M = await carregar(), fotos = {}, F = [], P = [], T = []; let feito = 0; const passos = ['f', 'l', 'c'].filter(k => mom[k] != null).length * 5;
     for (const lado of ['f', 'l', 'c']) {
       if (mom[lado] == null) continue;
       const vis = []; let ref = null;
       for (const d of [0, -.08, .08, -.16, .16]) {
         const c = await quadro(filme, mom[lado] + d), r = pontos(M, c); aviso(++feito / passos);
-        if (d === 0) { ref = r; fotos[lado] = recorta(c, r && silhueta(M, c, r)); }
+        if (d === 0) { ref = r; const s = r && silhueta(M, c, r); fotos[lado] = recorta(c, s); if (peito && s && lado !== 'c') fotos['p' + lado] = recortaPeito(filme, c, s); }
         if (lado === 'c' || !r?.inteiro || !ref || Math.abs(Math.abs(r.giro) - Math.abs(ref.giro)) > .03) continue;
         vis.push(silhueta(M, c, r));
       }
       if (lado === 'f') F.push(...vis.map(s => frente(s, altura)));
-      if (lado === 'l' && ladoCerto) { const yc = mediana(F.map(i => i.yc ?? NaN)); if (yc) P.push(...vis.map(s => fundo(s, altura, yc))); }
+      if (lado === 'l' && ladoCerto) { const yc = mediana(F.map(i => i.yc ?? NaN)); if (yc) P.push(...vis.map(s => fundo(s, altura, yc))); if (peito) T.push(...vis.map(s => perfilLateral(s, altura))); }
     }
+    if (peito && mom.o != null) { const c = await quadro(filme, mom.o), r = pontos(M, c); if (r) fotos.po = recortaPeito(filme, c, silhueta(M, c, r)); }
     const r1 = v => v == null ? null : Math.round(v * 10) / 10, md = k => mediana(F.map(i => i[k] ?? NaN)), ci = md('ci'), pr = mediana(P.map(v => v ?? NaN));
     return { fotos, colado: F.length > 0 && F.filter(i => i.colado).length > F.length / 2, semCorpo: !F.length,
-      m: { om: r1(md('om')), cl: r1(ci), cv: ci && pr && pr > .4 * ci && pr < 1.25 * ci ? r1(volta(ci, pr)) : null, qu: r1(md('qu')), co: r1(md('co')) } };
+      m: { om: r1(md('om')), cl: r1(ci), cv: ci && pr && pr > .4 * ci && pr < 1.25 * ci ? r1(volta(ci, pr)) : null, qu: r1(md('qu')), co: r1(md('co')), ...(peito ? { cf: r1(mediana(T)) } : {}) } };
   }
   return { carregar, abrir, quadro, procurar, medir, recorta };
 })();

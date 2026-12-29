@@ -99,3 +99,10 @@ O vídeo é processado no navegador e descartado; ficam só três fotos alinhada
 as medidas. A altura do perfil é a régua, e a margem é de uns 2 cm. Não atualize
 o MediaPipe em `treino/visao/` sem conferir: versões mais novas enviam
 estatísticas de uso ao Google, e a 0.10.21 não envia.
+
+### Foco no peitoral
+
+Opção do Perfil para quem tem pectus excavatum. Muda o treino (`TREINOS_PEITO`),
+liga uma rotina diária de postura e tira do vídeo fotos do peito de perto, na
+mesma escala toda semana. O vídeo não mede a profundidade do osso: ela é anotada
+com régua. O site não faz diagnóstico e pede avaliação médica antes de carga alta.

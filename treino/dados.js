@@ -46,6 +46,24 @@ const TREINOS = {
     ex('pant2', 'Panturrilha sentado', 'Panturrilha em pé', 4, 12, 20, 60, 'Panturrilha', 'Amplitude completa vale mais que carga.'),
     ex('abpolia', 'Abdominal na polia', 'Abdominal na máquina', 3, 10, 15, 60, 'Abdômen', 'Enrole a coluna, sem puxar com os braços.') ] },
 };
+// Foco no peitoral, para quem tem pectus excavatum: mais volume de peito e, na mesma medida,
+// de costas e parte de trás do ombro, que seguram a postura. Os dias não mudam.
+const TREINOS_PEITO = (() => {
+  const com = (d, muda, novos) => ({ ...TREINOS[d], lista: [...TREINOS[d].lista.map(e => (muda[e.id] ? { ...e, series: muda[e.id] } : e)), ...novos] });
+  const depois = (t, id) => { const n = t.lista.pop(), i = t.lista.findIndex(e => e.id === id); t.lista.splice(i + 1, 0, n); return t; };
+  return { ...TREINOS,
+    1: com(1, {}, [ex('flexplus', 'Flexão empurrando o chão no final', 'Flexão com as mãos no banco', 2, 10, 20, 60, 'Serrátil', 'No alto, empurre mais um pouco e afaste as escápulas. Solte o ar na subida.')]),
+    4: depois(com(4, { cross: 4, desmaq: 2, lat2: 3 }, [ex('pullover', 'Pullover com halter', 'Pullover na polia', 3, 10, 15, 90, 'Peito', 'Desça atrás da cabeça até sentir o peito abrir, sem arquear a lombar.')]), 'cross'),
+    5: depois(com(5, { rosca2: 2 }, [ex('face', 'Puxada para o rosto na polia', 'Rotação externa na polia', 3, 12, 20, 60, 'Ombros', 'Puxe a corda até a testa e termine com os polegares para trás.')]), 'inverso') };
+})();
+// Rotina diária curta. Sem prender o ar: segurar a respiração em esforço sobe muito a pressão.
+const POSTURA = [
+  ['Abrir o tórax sobre uma toalha enrolada', '2 séries de 10'],
+  ['Alongar o peito no batente da porta', '2 vezes de 30 segundos'],
+  ['Deslizar os braços para cima na parede', '2 séries de 12'],
+  ['Juntar as escápulas com elástico', '2 séries de 15'],
+  ['Respirar fundo abrindo as costelas: 4 segundos puxando, 6 soltando', '10 vezes'],
+];
 const SEGUNDO_TREINO = {
   1: 'Esporte ou cardio leve, 30 a 40 minutos.',
   2: 'Só mobilidade de quadril e tornozelo, 15 a 20 minutos.',
