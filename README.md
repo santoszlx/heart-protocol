@@ -76,12 +76,21 @@ com o servidor acima ligado, abra <http://localhost:5173/treino/>.
 | `treino/dados.js` | Exercícios, alimentos, refeições e as contas de calorias |
 | `treino/app.js` | Telas, anotações e cronômetro |
 | `treino/bonecos.js` | Bonecos 3D em WebGL, sem biblioteca |
+| `treino/medidor.js` | Lê o vídeo da semana e estima as medidas |
+| `treino/visao/` | MediaPipe Tasks Vision 0.10.21 e modelos (Apache 2.0) |
 | `treino/app.css` | Visual preto e vermelho |
 | `treino/sw.js` | Abre sem internet depois da primeira visita |
 
-Perfil, cargas e pesos ficam só no `localStorage` do aparelho; nada disso vai
-para o repositório nem para um servidor. Em **Perfil** dá para copiar as
+Perfil, cargas e pesos ficam só no `localStorage` do aparelho, e as fotos dos
+vídeos no IndexedDB; nada disso vai para o repositório nem para um servidor. Em **Perfil** dá para copiar as
 anotações e restaurar em outro aparelho.
 
 O `id` de cada exercício em `dados.js` é a chave do histórico de cargas: ao
 renomear um exercício, mude só o `nome`.
+
+### Vídeo da semana
+
+O vídeo é processado no navegador e descartado; ficam só três fotos alinhadas e
+as medidas. A altura do perfil é a régua, e a margem é de uns 2 cm. Não atualize
+o MediaPipe em `treino/visao/` sem conferir: versões mais novas enviam
+estatísticas de uso ao Google, e a 0.10.21 não envia.

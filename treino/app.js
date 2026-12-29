@@ -20,8 +20,8 @@ const segunda = (s = iso()) => { const n = diaN(s); return isoN(n - (n + 3) % 7)
 // S guarda um documento por chave. No site, tudo fica no localStorage deste aparelho.
 // Dentro do Claude, as mesmas chaves ficam no banco privado da página.
 const CHAVE = 'treino:v1';
-const VALIDA = /^(perfil|trocas|compras|carga-[a-z0-9]+(-b)?|peso-\d{4}-\d\d-\d\d|dia-\d{4}-\d\d-\d\d)$/;
-let S = {}, banco = null, pronto = false;
+const VALIDA = /^(perfil|trocas|compras|carga-[a-z0-9]+(-b)?|peso-\d{4}-\d\d-\d\d|dia-\d{4}-\d\d-\d\d|video-\d{4}-\d\d-\d\d)$/;
+let S = {}, banco = null, arquivos = null, pronto = false;
 const fila = {};
 const limpa = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => VALIDA.test(k) && v && typeof v === 'object'));
 function grava(k, v) {
@@ -38,12 +38,13 @@ function grava(k, v) {
 function abreLocal() {
   try { S = limpa(JSON.parse(localStorage.getItem(CHAVE) || '{}')); } catch { S = {}; }
   addEventListener('storage', e => { if (e.key === CHAVE) { try { S = limpa(JSON.parse(e.newValue || '{}')); } catch { return; } tela(); } });
-  pronto = true; tela();
+  pronto = true; tela(); faxina();
 }
 async function abreBanco() {
   const falhou = t => { if (!pronto) $('tela').innerHTML = `<p class="espera">${t}</p>`; };
   const relogio = setTimeout(() => falhou('Está demorando para abrir suas anotações. Confira a conexão.'), 10000);
-  const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+  const [db, user, arq] = await Promise.all([window.claude.use('db'), window.claude.use('user'), window.claude.use('assets')]);
+  arquivos = arq;
   const id = await user?.id?.();
   if (!db || !id) { clearTimeout(relogio); return falhou('Entre na sua conta do Claude para abrir seu plano.'); }
   banco = db.collection('data/users/' + id);
@@ -92,9 +93,9 @@ const I = {
   raio: '<path d="M13 2 4 14h7l-1 8 10-13h-7z" fill="currentColor" stroke="none"/>', fogo: '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-9-2 1-3 3-3 5-1-1-2-2-2-3-3 2-5 4-5 7a7 7 0 0 0 7 7z"/>',
   alvo: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>', agenda: '<path d="M4 5h16v16H4zM4 10h16M8 2v5M16 2v5"/>',
   halter: '<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>', gota: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>', prato: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 1-4 5-4 9h4"/>',
-  balanca: '<path d="M4 4h16v16H4zM8 9a5 5 0 0 1 8 0zM12 9l2-3"/>', pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', pulso: '<path d="M2 12h4l3-8 5 16 3-8h5"/>', seta: '<path d="M4 12h16M14 6l6 6-6 6"/>',
+  balanca: '<path d="M4 4h16v16H4zM8 9a5 5 0 0 1 8 0zM12 9l2-3"/>', pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', pulso: '<path d="M2 12h4l3-8 5 16 3-8h5"/>', camera: '<path d="M3 7h11v10H3zM14 11l7-4v10l-7-4z"/>', seta: '<path d="M4 12h16M14 6l6 6-6 6"/>',
 };
-const ABAS = [['hoje', 'Hoje', 'agenda'], ['treino', 'Treino', 'halter'], ['dieta', 'Dieta', 'prato'], ['peso', 'Peso', 'balanca'], ['perfil', 'Perfil', 'pessoa']];
+const ABAS = [['hoje', 'Hoje', 'agenda'], ['treino', 'Treino', 'halter'], ['dieta', 'Dieta', 'prato'], ['peso', 'Peso', 'balanca'], ['video', 'Vídeo', 'camera'], ['perfil', 'Perfil', 'pessoa']];
 const enfase = t => t.replace(/(\S+)$/, '<em>$1</em>');
 const topo = (olho, titulo, sub = '') => `<p class="olho">${ico(I.raio, 16)}<span>${olho}</span></p><h1>${titulo}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}`;
 const dado = (icone, nome, valor, un, id = '') => `<div class="dado">${ico(I[icone], 22)}<span>${nome}</span><b ${id ? `id="${id}"` : ''}>${valor} <i>${un}</i></b></div>`;
@@ -129,6 +130,7 @@ T.hoje = () => {
   <div class="trio">${dado('fogo', 'Comeu', nf(kcalFeitas(m, d)), 'kcal', 'k-comeu')}${dado('alvo', 'Para meta', nf(m.total[0]), 'kcal')}${dado('halter', 'Treinos', feitosNaSemana(), 'de 5')}</div>
   ${t ? `<button class="pri cta" data-a="irdia" data-d="${hj}">${d.t != null ? 'Ver treino' : 'Abrir treino'}${ico(I.seta)}</button>` : ''}</header>
   <section class="bloco"><h2>Sua semana</h2>${diasSemana('irdia')}</section>
+  ${videoVence() ? `<section class="bloco vermelho"><h2>Vídeo da semana</h2><p>${videos().length ? 'Já faz 7 dias. Grave o próximo para medir a evolução.' : 'Grave o primeiro para ter de onde comparar.'}</p><a class="pri cta" href="#video">${ico(I.camera)}Enviar vídeo</a></section>` : ''}
   ${aguaHoje(d, alvoAgua)}
   ${m.refeicoes.map(r => `<section class="bloco">${refeicaoTopo(r, d)}<p class="lin">${r.itens.map(i => ALIMENTOS[i.id].nome + ': ' + ALIMENTOS[i.id].qtd(i.q)).join('; ')}</p></section>`).join('')}
   <section class="bloco vermelho"><h2>${semPeso ? 'Hora de se pesar' : `Último peso: ${nf(ult.kg, 1)} kg`}</h2><p>${semPeso ? 'Uma pesagem por semana, em jejum, mostra se a comida está certa.' : verdicto(c).texto}</p>${semPeso ? formPeso() : ''}</section>`;
@@ -210,6 +212,175 @@ function grafico() {
 }
 
 
+// ------------------------------------------------------------- vídeo da semana
+// Fotos: no site ficam no IndexedDB deste aparelho; dentro do Claude, nos arquivos privados da página.
+const fotos = (() => {
+  let bd = null; const urls = {};
+  const abre = () => (bd ||= new Promise((ok, erro) => { const r = indexedDB.open('treino-fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('fotos'); r.onsuccess = () => ok(r.result); r.onerror = () => { bd = null; erro(r.error); }; }));
+  const faz = async (modo, f) => { const d = await abre(); return new Promise((ok, erro) => { const t = d.transaction('fotos', modo), r = f(t.objectStore('fotos')); t.oncomplete = () => ok(r.result); t.onerror = t.onabort = () => erro(t.error); }); };
+  return {
+    guarda: async (id, blob) => { if (arquivos) return (await arquivos.upload(blob)).id; await faz('readwrite', s => s.put(blob, id)); navigator.storage?.persist?.(); return id; },
+    le: id => faz('readonly', s => s.get(id)),
+    chaves: () => faz('readonly', s => s.getAllKeys()),
+    url: async id => { if (banco) return '/_blob/' + id; if (urls[id]) return urls[id]; const b = await faz('readonly', s => s.get(id)); return b ? (urls[id] = URL.createObjectURL(b)) : null; },
+    apaga: async id => { if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; } if (arquivos) return arquivos.delete(id); return faz('readwrite', s => s.delete(id)); },
+  };
+})();
+const LADOS = [['f', 'Frente'], ['l', 'Lado'], ['c', 'Costas']];
+const MEDIDAS = [['om', 'Ombros, largura'], ['cv', 'Cintura, volta'], ['cl', 'Cintura, largura'], ['qu', 'Quadril, largura'], ['co', 'Coxa, largura']];
+const FITA = [['peito', 'Peito'], ['cintura', 'Cintura'], ['braco', 'Braço'], ['coxa', 'Coxa']];
+const MARGEM = 2; // cm: diferença menor que isso, no vídeo, não conta como mudança
+const idFoto = x => (typeof x === 'string' && /^[\w-]{1,120}$/.test(x) ? x : null);
+const videos = () => Object.entries(S).filter(([k]) => k.startsWith('video-')).map(([k, v]) => ({ d: k.slice(6), p: Object.fromEntries(LADOS.map(([l]) => [l, idFoto(v.p?.[l])])), m: v.m || {}, fita: v.fita || {} })).sort((a, b) => a.d < b.d ? -1 : 1);
+const videoVence = () => { const u = videos().at(-1); return !u || diaN(iso()) - diaN(u.d) >= 7; };
+const semanaDe = d => Math.max(1, Math.floor((diaN(d) - diaN(segunda(perfil().ini))) / 7) + 1);
+const pesoPerto = d => pesos().filter(x => Math.abs(diaN(x.d) - diaN(d)) <= 6).sort((a, b) => Math.abs(diaN(a.d) - diaN(d)) - Math.abs(diaN(b.d) - diaN(d)))[0]?.kg;
+
+let V = null, vez = 0, vista = 'f', par = [null, null];
+const FASES = { baixa: 'Baixando o medidor, só na primeira vez', procura: 'Procurando você de frente, de lado e de costas', mede: 'Medindo' };
+function passoVideo(eu, fase, pct) {
+  if (eu !== vez) throw new Error('cancelado');
+  Object.assign(V, { fase, pct });
+  if ($('vbarra')) { $('vbarra').style.width = pct * 100 + '%'; $('vfase').textContent = `${FASES[fase]}: ${Math.round(pct * 100)}%`; }
+}
+function fechaVideo() { vez++; V?.filme?.fechar(); V = null; }
+async function analisa(arquivo) {
+  fechaVideo(); const eu = vez; V = { fase: 'baixa', pct: 0 }; tela();
+  let filme;
+  try {
+    filme = await Medidor.abrir(arquivo); if (eu !== vez) return filme.fechar();
+    V.filme = filme;
+    let a = {}, avisos = [], mede = true;
+    try { await Medidor.carregar(p => passoVideo(eu, 'baixa', p)); a = await Medidor.procurar(filme, p => passoVideo(eu, 'procura', p)); }
+    catch (e) { if (e.message === 'cancelado') throw e; mede = false; avisos.push('O medidor não abriu neste aparelho. As fotos funcionam, e as medidas podem ser com fita.'); }
+    if (mede && !a.vistos) avisos.push('Não achei uma pessoa neste vídeo. Escolha os momentos à mão ou grave de novo.');
+    else if (mede && a.inteiros < a.vistos * .3) avisos.push('Seu corpo inteiro precisa aparecer, da cabeça aos pés. Afaste mais o celular.');
+    if (filme.dur > 60) avisos.push('O vídeo tem mais de 1 minuto, então olhei só o começo.');
+    const achou = Object.fromEntries(LADOS.map(([l]) => [l, a[l] != null]));
+    if (mede && a.vistos && !achou.l) avisos.push('Não achei você de lado. Ajuste o momento abaixo para medir a volta da cintura.');
+    const mom = { f: a.f ?? Math.min(.5, filme.dur / 4), l: a.l ?? filme.dur * .45, c: a.c ?? filme.dur * .8 };
+    Object.assign(V, { mom, achou, avisos, mede });
+    await remede(eu);
+  } catch (e) {
+    if (eu !== vez) return filme?.fechar();
+    fechaVideo(); tela(); avisa(filme ? 'Algo deu errado ao ler o vídeo. Tente de novo.' : 'Não consegui abrir esse vídeo. Tente gravar pela câmera do celular.');
+  }
+}
+async function remede(eu) {
+  const { filme, mom, achou, mede } = V;
+  if (mede) V.res = await Medidor.medir(filme, mom, perfil().alt, p => passoVideo(eu, 'mede', p), achou.l);
+  else { const f = {}; for (const [l] of LADOS) f[l] = Medidor.recorta(await Medidor.quadro(filme, mom[l])); V.res = { fotos: f, m: {}, colado: false }; }
+  if (eu !== vez) throw new Error('cancelado');
+  V.ver = Object.fromEntries(LADOS.map(([l]) => [l, V.res.fotos[l].toDataURL('image/jpeg', .85)]));
+  V.fase = 'revisa'; tela();
+}
+let previaOcupada = false;
+async function previa(l, t) {
+  if (previaOcupada || V?.fase !== 'revisa') return; previaOcupada = true;
+  try { const c = Medidor.recorta(await Medidor.quadro(V.filme, t)); if ($('vi-' + l)) $('vi-' + l).src = c.toDataURL('image/jpeg', .6); } catch {} previaOcupada = false;
+}
+async function salvaVideo() {
+  if (V?.fase !== 'revisa') return avisa('Medindo de novo. Espere um instante.');
+  const d = iso(), k = 'video-' + d, antigo = S[k], fita = {}, p = {}, bt = $('vsalva');
+  for (const [f, n] of FITA) { const v = num($('fi-' + f).value); if (v == null) continue; if (v < 15 || v > 200) return avisa(`Confira a medida: ${n.toLowerCase()} em centímetros.`); fita[f] = Math.round(v * 10) / 10; }
+  const kg = num($('vkg').value); if (kg != null && (kg < 35 || kg > 200)) return avisa('Digite um peso entre 35 e 200 kg.');
+  bt.disabled = true; bt.textContent = 'Salvando…';
+  try {
+    for (const [l] of LADOS) { const b = await new Promise(r => V.res.fotos[l].toBlob(r, 'image/jpeg', .85)); p[l] = await fotos.guarda(`${d}-${l}-${Date.now()}`, b); }
+  } catch { bt.disabled = false; bt.textContent = 'Salvar semana'; return avisa('Não consegui guardar as fotos. Saia do modo anônimo ou libere espaço.'); }
+  const m = Object.fromEntries(Object.entries(V.res.m).filter(([, v]) => v != null));
+  grava(k, { p, m, fita }); if (kg != null) grava('peso-' + d, { kg: Math.round(kg * 10) / 10 });
+  if (antigo?.p) limpaFotos(Object.values(antigo.p));
+  fechaVideo(); par = [null, null]; tela(); scrollTo(0, 0); avisa('Semana salva.');
+}
+// Só apaga depois que o prazo do "Desfazer" passou e se nenhuma semana usa mais a foto.
+const emUso = () => new Set(videos().flatMap(v => Object.values(v.p)));
+const limpaFotos = ids => setTimeout(() => { const u = emUso(); ids.filter(i => idFoto(i) && !u.has(i)).forEach(i => fotos.apaga(i).catch(() => {})); }, 9000);
+async function faxina() { if (banco) return; try { const u = emUso(); for (const i of await fotos.chaves()) if (!u.has(i)) await fotos.apaga(i); } catch {} }
+async function poeFotos() {
+  for (const im of document.querySelectorAll('img[data-foto]')) { const u = await fotos.url(im.dataset.foto).catch(() => null); if (u) im.src = u; else im.replaceWith(Object.assign(document.createElement('p'), { className: 'semfoto', textContent: 'Foto não está neste aparelho' })); }
+}
+
+const traco = v => { const x = v.map((n, i) => [i, n]).filter(i => i[1] != null); if (x.length < 2) return ''; const lo = Math.min(...x.map(i => i[1])), hi = Math.max(...x.map(i => i[1])), r = Math.max(hi - lo, MARGEM), md = (hi + lo) / 2;
+  const P = x.map(([i, n]) => [4 + i / (v.length - 1) * 82, 14 - (n - md) / r * 20]); return `<svg width="90" height="28" viewBox="0 0 90 28" aria-hidden="true"><polyline fill="none" stroke="#ff2020" stroke-width="2" points="${P.map(p => p.join(',')).join(' ')}"/><circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}" r="3.5" fill="#ff2020"/></svg>`; };
+function linhasMedidas(W) {
+  const temVolta = W.some(v => num(v.m.cv) != null);
+  const L = [...MEDIDAS.filter(([k]) => k !== 'cl' || !temVolta).map(([k, n]) => [n, W.map(v => num(v.m[k])), MARGEM]), ...FITA.map(([k, n]) => [n + ', fita', W.map(v => num(v.fita[k])), .5])];
+  return L.map(([n, v, mg]) => { const x = v.filter(i => i != null); if (!x.length) return ''; const dif = x.at(-1) - x[0];
+    const t = x.length < 2 ? 'primeira medida' : Math.abs(dif) < mg ? 'igual, dentro da margem' : `${dif > 0 ? '+' : '−'}${nf(Math.abs(dif), 1)} cm desde o início`;
+    return `<div class="med"><div><b>${n}</b><small>${t}</small></div>${traco(v)}<strong>${nf(x.at(-1), 1)} <i>cm</i></strong></div>`; }).join('');
+}
+function verdictoVideo(W) {
+  if (W.length < 2) return 'O segundo vídeo abre a comparação e a montagem.';
+  const dif = k => { const x = W.map(v => num(v.m[k])).filter(i => i != null); return x.length > 1 ? x.at(-1) - x[0] : 0; }, om = dif('om'), ci = dif('cv') || dif('cl');
+  if (om >= MARGEM && ci < MARGEM) return 'Os ombros cresceram e a cintura ficou estável. É isso que você quer.';
+  if (ci >= MARGEM * 2 && om < MARGEM) return 'A cintura cresceu mais que os ombros. Confira na aba Peso se o ganho está rápido demais.';
+  if (om >= MARGEM) return 'Ombros e cintura cresceram juntos, o esperado para quem está ganhando peso.';
+  return 'As diferenças ainda estão na margem de erro. Músculo aparece em meses, então olhe a tendência e não uma semana só.';
+}
+const opSemana = (W, sel) => W.map(v => `<option value="${esc(v.d)}" ${v.d === sel ? 'selected' : ''}>Sem. ${semanaDe(v.d)}, ${br(v.d)}</option>`).join('');
+const foto = (id, alt) => id ? `<img data-foto="${id}" alt="${alt}">` : '<p class="semfoto">Sem foto</p>';
+
+function areaVideo() {
+  if (!V) return `<label class="pri cta arq">${ico(I.camera)}Escolher vídeo da semana<input type="file" id="vfile" accept="video/*"></label>
+    <p class="fim">${banco ? 'O vídeo é lido no seu aparelho. Só 3 fotos e as medidas ficam salvas, nesta sua página do Claude.' : 'O vídeo não sai deste aparelho. O site guarda só 3 fotos e as medidas.'} Na primeira vez, baixa uns 15 MB: prefira o Wi-Fi.</p>`;
+  if (V.fase !== 'revisa') return `<p id="vfase" style="margin-top:24px" role="status">${FASES[V.fase]}: ${Math.round(V.pct * 100)}%</p><div class="nivel"><i id="vbarra" style="width:${V.pct * 100}%"></i></div><button data-a="vcancela">Cancelar</button>`;
+  const r = V.res, tem = MEDIDAS.filter(([k]) => r.m[k] != null && (k !== 'cl' || r.m.cv == null)), av = [...V.avisos, ...(r.colado ? ['Os braços estão colados no corpo, então não medi cintura e quadril. No próximo vídeo, afaste um pouco os braços.'] : [])];
+  return `${av.map(t => `<p class="alerta">${t}</p>`).join('')}
+  <div class="tres">${LADOS.map(([l, n]) => `<figure><img id="vi-${l}" src="${V.ver[l]}" alt="${n}"><figcaption>${n}</figcaption><input type="range" id="vm-${l}" data-vm="${l}" min="0" max="${Math.min(V.filme.dur, 60).toFixed(2)}" step="0.05" value="${V.mom[l].toFixed(2)}" aria-label="Momento da foto: ${n}"></figure>`).join('')}</div>
+  <p class="fim" style="margin-top:4px">Foto errada? Arraste o controle embaixo dela.</p>
+  ${tem.length ? `<div class="medidas">${tem.map(([k, n]) => `<div class="med"><div><b>${n}</b></div><strong>${nf(r.m[k], 1)} <i>cm</i></strong></div>`).join('')}</div><p class="fim" style="margin-top:8px">Estimativa pela sua altura, ${nf(perfil().alt)} cm. Margem de uns ${MARGEM} cm.</p>` : ''}
+  <div class="fitas"><h3>Fita métrica e peso (opcional)</h3><p class="nota">A fita é mais precisa que o vídeo. Meça sempre no mesmo ponto.</p><div class="grade">${FITA.map(([k, n]) => `<div><label for="fi-${k}">${n} (cm)</label><input id="fi-${k}" inputmode="decimal" autocomplete="off"></div>`).join('')}<div><label for="vkg">Peso (kg)</label><input id="vkg" inputmode="decimal" autocomplete="off"></div></div></div>
+  <button class="pri cta" id="vsalva" data-a="vsalva">Salvar semana</button><div class="botoes" style="justify-content:center"><button data-a="vcancela">Descartar</button></div>`;
+}
+T.video = () => {
+  const W = videos(), u = W.at(-1), vence = videoVence(), prox = u && isoN(diaN(u.d) + 7);
+  if (!W.some(v => v.d === par[0])) par[0] = W[0]?.d; if (!W.some(v => v.d === par[1])) par[1] = u?.d;
+  const a = W.find(v => v.d === par[0]), b = W.find(v => v.d === par[1]), nome = LADOS.find(l => l[0] === vista)[1].toLowerCase();
+  const abas = `<div class="ops" style="--n:3">${LADOS.map(([l, n]) => `<label class="op"><input type="radio" name="vista" id="vv-${l}" value="${l}" ${l === vista ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>`;
+  return `<header class="quadro">${topo(u ? `Semana ${semanaPlano()}` : 'Vídeo da semana', 'Sua <em>evolução</em> em vídeo', V?.fase === 'revisa' ? 'Confira as fotos e salve.' : !u ? 'Um vídeo curto por semana vira fotos alinhadas, medidas e uma montagem.' : vence ? 'Está na hora do vídeo desta semana.' : `Próximo vídeo: ${DIAL[new Date(prox + 'T12:00').getDay()].toLowerCase()}, ${br(prox)}.`)}${areaVideo()}</header>
+  ${W.length > 1 ? `<section class="bloco"><h2>Antes e depois</h2>${abas}<div class="compara" style="--x:50%">${foto(a.p[vista], `Semana ${semanaDe(a.d)}, ${nome}`)}<div class="cima">${foto(b.p[vista], `Semana ${semanaDe(b.d)}, ${nome}`)}</div><span class="et">${br(a.d)}</span><span class="et dir">${br(b.d)}</span></div>
+    <input type="range" id="vx" min="0" max="100" value="50" aria-label="Arraste para comparar as duas fotos"><div class="grade"><div><label for="va">Antes</label><select id="va" data-par="0">${opSemana(W, a.d)}</select></div><div><label for="vb">Depois</label><select id="vb" data-par="1">${opSemana(W, b.d)}</select></div></div></section>` : ''}
+  ${W.length ? `<section class="bloco vermelho"><h2>Medidas</h2><p>${verdictoVideo(W)}</p><div class="medidas">${linhasMedidas(W) || '<p class="nota">Ainda não há medidas. Siga as dicas de gravação ou use a fita.</p>'}</div><p class="nota" style="margin-top:12px">Pelo vídeo, a margem é de uns ${MARGEM} cm. Roupa, distância e postura mudam o resultado.</p></section>` : ''}
+  ${W.length > 1 ? `<section class="bloco"><h2>Montagem</h2><p>Todas as semanas em sequência, na posição escolhida acima: ${nome}.</p><canvas id="mont" width="540" height="960" role="img" aria-label="Montagem das semanas"></canvas><div class="botoes" style="justify-content:center"><button class="pri" data-a="vtoca">Tocar</button>${!banco && window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? '<button data-a="vexporta">Criar vídeo</button>' : ''}</div><p class="fim" id="vlink" style="text-align:center" role="status"></p></section>` : ''}
+  <section class="bloco"><h2>Como gravar</h2><ol style="margin-top:12px"><li>Apoie o celular na altura da cintura, a uns 3 metros, com o corpo inteiro na tela.</li><li>Use roupa justa ou bermuda, sempre a mesma, com luz de frente e fundo liso.</li><li>Fique de frente, braços um pouco afastados do corpo, por 3 segundos.</li><li>Vire de lado, pare 3 segundos. Vire de costas, pare 3 segundos.</li><li>Grave no mesmo lugar, dia e horário toda semana, de preferência em jejum e antes do treino.</li></ol></section>
+  ${W.length ? `<section class="bloco"><h2>Suas semanas</h2><ul class="lista">${[...W].reverse().map(v => `<li><span>Semana ${semanaDe(v.d)}, ${br(v.d)}</span><b>${pesoPerto(v.d) ? nf(pesoPerto(v.d), 1) + ' kg' : ''}</b><button data-a="vapaga" data-d="${esc(v.d)}" aria-label="Apagar vídeo de ${br(v.d)}">Apagar</button></li>`).join('')}</ul></section>` : ''}`;
+};
+
+// ------------------------------------------------------------- montagem
+let mont = null;
+async function preparaMontagem() {
+  const c = $('mont'); if (!c) return;
+  const W = videos().filter(v => v.p[vista]), eu = {}; mont = eu; const q = [];
+  for (const v of W) { const u = await fotos.url(v.p[vista]).catch(() => null); if (!u) continue; const im = new Image(); im.src = u; try { await im.decode(); q.push({ im, t: `Semana ${semanaDe(v.d)}`, s: v.d.slice(8) + '/' + v.d.slice(5, 7) + (pesoPerto(v.d) ? ', ' + nf(pesoPerto(v.d), 1) + ' kg' : '') }); } catch {} }
+  if (mont !== eu) return; eu.q = q; if (q.length) pintaMontagem(q, 0);
+}
+const CENA = 1200, TROCA = 350;
+function pintaMontagem(q, ms) {
+  const c = $('mont'), x = c?.getContext('2d'); if (!x) return;
+  const i = Math.min(q.length - 1, Math.floor(ms / CENA)), k = Math.max(0, (ms - i * CENA - (CENA - TROCA)) / TROCA);
+  x.globalAlpha = 1; x.fillStyle = '#0e0d10'; x.fillRect(0, 0, 540, 960); x.drawImage(q[i].im, 0, 0, 540, 960);
+  if (k > 0 && q[i + 1]) { x.globalAlpha = Math.min(1, k); x.drawImage(q[i + 1].im, 0, 0, 540, 960); x.globalAlpha = 1; }
+  const at = q[k > .5 && q[i + 1] ? i + 1 : i], gr = x.createLinearGradient(0, 780, 0, 960); gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#000d'); x.fillStyle = gr; x.fillRect(0, 780, 540, 180);
+  x.fillStyle = '#fff'; x.font = '700 38px Inter,system-ui,sans-serif'; x.fillText(at.t, 28, 896); x.font = '500 25px Inter,system-ui,sans-serif'; x.fillText(at.s, 28, 930);
+  x.fillStyle = '#ffffff40'; x.fillRect(0, 952, 540, 8); x.fillStyle = '#f40000'; x.fillRect(0, 952, 540 * Math.min(1, ms / (q.length * CENA)), 8);
+}
+function tocaMontagem() {
+  const eu = mont, q = eu?.q; if (!q?.length) return Promise.resolve(false);
+  const n = eu.n = (eu.n || 0) + 1, t0 = performance.now(), fim = q.length * CENA + 400;
+  return new Promise(ok => { const f = t => { if (mont !== eu || eu.n !== n || !$('mont')) return ok(false); const ms = t - t0; pintaMontagem(q, Math.max(0, ms)); ms < fim ? requestAnimationFrame(f) : ok(true); }; requestAnimationFrame(f); });
+}
+async function exportaMontagem(bt) {
+  const tipo = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)); if (!tipo || !mont?.q?.length) return avisa('Este navegador não cria vídeos. Grave a tela enquanto a montagem toca.');
+  bt.disabled = true; $('vlink').textContent = 'Criando o vídeo. Deixe esta tela aberta.';
+  const fluxo = $('mont').captureStream(30), g = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: 4e6 }), partes = [];
+  g.ondataavailable = e => { if (e.data.size) partes.push(e.data); };
+  const parou = new Promise(r => { g.onstop = r; }); g.start(250); const inteiro = await tocaMontagem(); g.stop(); await parou; fluxo.getTracks().forEach(t => t.stop());
+  if (bt.isConnected) bt.disabled = false; if (!inteiro || !$('vlink')) return $('vlink') && ($('vlink').textContent = '');
+  const b = new Blob(partes, { type: tipo.split(';')[0] }), l = Object.assign(document.createElement('a'), { href: URL.createObjectURL(b), download: `minha-evolucao-${iso()}.${tipo.includes('mp4') ? 'mp4' : 'webm'}`, textContent: `Baixar vídeo (${nf(b.size / 1e6, 1)} MB)`, className: 'baixar' });
+  $('vlink').replaceChildren(l);
+}
+
 const ATIV = [[1.2, 'Sedentário', 'Sem exercício. Ao começar os treinos deste plano, mude para Moderado.'], [1.375, 'Leve', 'Exercício 1 a 3 dias por semana. Com os 5 treinos deste plano, use Moderado.'], [1.55, 'Moderado', '1 treino por dia, 5 dias por semana'], [1.725, 'Intenso', '2 treinos por dia em 2 ou 3 dias da semana'], [1.9, 'Atleta', '2 treinos por dia, quase todo dia']];
 const PADRAO = { sexo: 'm', idade: 25, alt: 172, peso: 65, meta: 72, ativ: 1.55 };
 const DESLIZA = [['idade', 'Idade', 18, 80, 'anos'], ['alt', 'Altura', 140, 210, 'cm'], ['peso', 'Peso atual', 40, 150, 'kg'], ['meta', 'Peso desejado', 40, 150, 'kg']];
@@ -245,9 +416,9 @@ T.inicio = () => calculadora({ ...PADRAO, ...window.PERFIL }, true) + `<p class=
 T.perfil = () => {
   const p = perfil(), c = contas(p), obs = [p.adj ? `A meta inclui ${p.adj > 0 ? '+' : ''}${nf(p.adj)} kcal de ajuste pela balança.` : '', c.limitado ? `O cardápio vai de ${nf(KCAL_MIN)} a ${nf(KCAL_MAX)} kcal, então a meta foi limitada.` : ''].filter(Boolean).join(' ');
   return calculadora(p) + (obs ? `<section class="bloco vermelho"><p style="margin:0">${obs}</p></section>` : '') + `
-  <section class="bloco"><h2>Cópia de segurança</h2><p>${banco ? 'As anotações ficam na sua conta.' : 'As anotações ficam só neste aparelho e somem se você limpar os dados do navegador.'} Copie o texto e guarde numa nota para levar a outro lugar.</p><div class="botoes"><button data-a="copiar">Copiar anotações</button></div>
-  <label class="nota" for="bk" style="display:block;margin:18px 0 6px">Para restaurar, cole o texto aqui</label><textarea id="bk" spellcheck="false" autocomplete="off"></textarea><div class="botoes"><button data-a="restaurar">Restaurar</button></div></section>
-  <section class="bloco"><h2>Recomeçar</h2><p>Apaga perfil, cargas, água, refeições marcadas e pesos.</p><div class="botoes"><button data-a="zerar">Apagar tudo</button></div></section>`;
+  <section class="bloco"><h2>Cópia de segurança</h2><p>${banco ? 'As anotações ficam na sua conta.' : 'As anotações ficam só neste aparelho e somem se você limpar os dados do navegador.'} Copie o texto e guarde numa nota para levar a outro lugar. O texto não leva as fotos dos vídeos.</p><div class="botoes"><button data-a="copiar">Copiar anotações</button>${banco ? '' : '<button data-a="baixar">Baixar cópia com fotos</button>'}</div>
+  <label class="nota" for="bk" style="display:block;margin:18px 0 6px">Para restaurar, cole o texto aqui</label><textarea id="bk" spellcheck="false" autocomplete="off"></textarea><div class="botoes"><button data-a="restaurar">Restaurar</button>${banco ? '' : '<label class="bt">Restaurar de um arquivo<input type="file" id="bkf" accept=".json,application/json"></label>'}</div></section>
+  <section class="bloco"><h2>Recomeçar</h2><p>Apaga perfil, cargas, água, refeições marcadas, pesos, medidas e fotos.</p><div class="botoes"><button data-a="zerar">Apagar tudo</button></div></section>`;
 };
 
 const atual = () => { const h = location.hash.slice(1); return T[h] && h !== 'inicio' ? h : 'hoje'; };
@@ -263,6 +434,7 @@ function tela() {
   if (v !== anterior) { scrollTo(0, 0); if (anterior) $('tela').focus({ preventScroll: true }); }
   else { abertos.forEach(x => document.querySelector(`[data-ex="${x}"] details`)?.setAttribute('open', '')); scrollTo(0, y); if (foco) $(foco)?.focus({ preventScroll: true }); }
   anterior = v;
+  if (v === 'video') { poeFotos(); preparaMontagem(); } else mont = null;
   ro.disconnect(); if ($('graf')) { ro.observe($('graf')); grafico(); }
 }
 const ro = new ResizeObserver(() => grafico());
@@ -322,13 +494,30 @@ const A = {
   troca: b => { const t = { ...S.trocas }, k = 'ex-' + b.dataset.x; if (t[k]) delete t[k]; else t[k] = 1; grava('trocas', Object.keys(t).length ? t : null); tela(); },
   ajusta: b => { const antes = perfil(); grava('perfil', { ...antes, adj: (antes.adj || 0) + +b.dataset.k, adjEm: iso() }); tela(); avisa('Dieta ajustada.', () => grava('perfil', antes)); },
   apaga: b => { const k = 'peso-' + b.dataset.d, v = S[k]; grava(k, null); tela(); avisa('Peso apagado.', () => grava(k, v)); },
+  vcancela: () => { fechaVideo(); tela(); },
+  vsalva: () => salvaVideo(),
+  vtoca: () => tocaMontagem(),
+  vexporta: b => exportaMontagem(b),
+  vapaga: b => { const k = 'video-' + b.dataset.d, v = S[k]; grava(k, null); tela(); limpaFotos(Object.values(v.p || {})); avisa('Semana apagada.', () => grava(k, v)); },
+  baixar: async () => {
+    const f = {}; try { for (const id of emUso()) { const b = id && await fotos.le(id); if (b) f[id] = await new Promise(r => { const l = new FileReader(); l.onload = () => r(l.result); l.readAsDataURL(b); }); } } catch {}
+    const l = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify({ anotacoes: S, fotos: f })], { type: 'application/json' })), download: `treino-copia-${iso()}.json` });
+    l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 60000); avisa('Cópia criada. Guarde o arquivo num lugar seguro.');
+  },
   desfazer: () => { desfaz?.(); $('aviso').textContent = ''; tela(); },
   copiar: async () => { const t = JSON.stringify(S); try { await navigator.clipboard.writeText(t); avisa('Anotações copiadas.'); } catch { $('bk').value = t; $('bk').select(); avisa('Copie o texto selecionado no campo abaixo.'); } },
   restaurar: () => { let n; try { n = limpa(JSON.parse($('bk').value)); } catch {}
     if (!n || !perfilOk(n.perfil)) return avisa('Esse texto não é uma cópia válida. Nada foi alterado.');
     const antes = S; troca(n); avisa('Anotações restauradas.', () => troca(antes)); },
-  zerar: b => { if (Date.now() - certeza > 6000) { certeza = Date.now(); b.textContent = 'Toque de novo para apagar'; return; } certeza = 0; const antes = S; troca({}); avisa('Tudo apagado.', () => troca(antes)); },
+  zerar: b => { if (Date.now() - certeza > 6000) { certeza = Date.now(); b.textContent = 'Toque de novo para apagar'; return; } certeza = 0; const antes = S, ids = [...emUso()]; fechaVideo(); troca({}); limpaFotos(ids); avisa('Tudo apagado.', () => troca(antes)); },
 };
+async function restauraArquivo(arq) {
+  let j; try { j = JSON.parse(await arq.text()); } catch {}
+  const n = limpa(j?.anotacoes); if (!perfilOk(n.perfil)) return avisa('Esse arquivo não é uma cópia válida. Nada foi alterado.');
+  try { for (const [id, u] of Object.entries(j.fotos || {})) if (idFoto(id) && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u)) await fotos.guarda(id, await (await fetch(u)).blob()); }
+  catch { return avisa('Não consegui guardar as fotos. Libere espaço e tente de novo.'); }
+  const antes = S; troca(n); avisa('Cópia restaurada.', () => troca(antes));
+}
 function troca(novo) { const velho = S; S = {}; for (const k of new Set([...Object.keys(velho), ...Object.keys(novo)])) grava(k, novo[k] || null); tela(); }
 const FAIXA = { idade: [18, 80, 'A idade precisa ficar entre 18 e 80 anos.'], alt: [130, 220, 'Digite a altura em centímetros, entre 130 e 220.'], peso: [35, 200, 'O peso precisa ficar entre 35 e 200 kg.'], meta: [35, 200, 'O peso desejado precisa ficar entre 35 e 200 kg.'] };
 function erroPerfil(p) {
@@ -342,7 +531,12 @@ const perfilOk = p => !!p && !erroPerfil(p) && ATIV.some(a => a[0] === p.ativ) &
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b); });
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.closest('.serie')) salvaSerie(el.closest('.serie'));
+  if (el.id === 'vfile') { if (el.files[0]) analisa(el.files[0]); }
+  else if (el.id === 'bkf') { if (el.files[0]) restauraArquivo(el.files[0]); el.value = ''; }
+  else if (el.dataset.vm && V?.fase === 'revisa') { V.mom[el.dataset.vm] = +el.value; V.achou[el.dataset.vm] = true; V.avisos = V.avisos.filter(t => el.dataset.vm !== 'l' || !t.startsWith('Não achei você de lado')); const eu = vez, dg = guardaDigitado(); V.fase = 'mede'; V.pct = 0; avisa('Medindo de novo…'); remede(eu).then(() => dg()).catch(() => { if (eu === vez) { fechaVideo(); tela(); avisa('Algo deu errado ao ler o vídeo. Tente de novo.'); } }); }
+  else if (el.name === 'vista') { vista = el.value; tela(); }
+  else if (el.dataset.par) { par[+el.dataset.par] = el.value; tela(); }
+  else if (el.closest('.serie')) salvaSerie(el.closest('.serie'));
   else if (el.dataset.t) { const t = { ...S.trocas }; if (el.value === el.dataset.t.split('-')[1]) delete t[el.dataset.t]; else t[el.dataset.t] = el.value; grava('trocas', Object.keys(t).length ? t : null); tela(); }
   else if (el.dataset.c) { const sem = segunda(), ok = S.compras?.sem === sem && Array.isArray(S.compras.ok) ? S.compras.ok : []; grava('compras', { sem, ok: el.checked ? [...ok, el.dataset.c] : ok.filter(x => x !== el.dataset.c) }); }
 });
@@ -357,7 +551,14 @@ document.addEventListener('submit', e => {
     grava('perfil', p); if (!a) location.hash = 'hoje'; tela(); avisa(a ? 'Perfil salvo.' : 'Plano pronto.');
   }
 });
-document.addEventListener('input', e => { if (e.target.closest('form[data-f=perfil]')) aoVivo(); });
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.closest('form[data-f=perfil]')) aoVivo();
+  else if (el.id === 'vx') document.querySelector('.compara').style.setProperty('--x', el.value + '%');
+  else if (el.dataset.vm) previa(el.dataset.vm, +el.value);
+});
+// Ajustar uma foto redesenha a revisão: guarda o que já foi digitado na fita e no peso.
+function guardaDigitado() { const v = [...FITA.map(f => 'fi-' + f[0]), 'vkg'].map(i => [i, $(i)?.value || '']); return () => v.forEach(([i, t]) => { if ($(i)) $(i).value = t; }); }
 addEventListener('hashchange', tela);
 // Virou o dia com a página aberta: mostra o dia novo.
 let hojeAberto = iso();
