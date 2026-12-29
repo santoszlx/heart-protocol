@@ -1,16 +1,17 @@
-:root{color-scheme:dark;--bg:#0b090b;--quadro:#0e0d10;--cartao:#141316;--ink:#fff;--soft:#a9a3a7;--line:#ffffff1a;--red:#f40000;--claro:#ff4a4a;--lado:max(16px,calc(50% - 380px));--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
+@font-face{font-family:Inter;src:url(inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#0b090b;--quadro:#0e0d10;--cartao:#141316;--ink:#fff;--soft:#a9a3a7;--line:#ffffff1a;--red:#e80000;--claro:#ff4a4a;--lado:max(16px,calc(50% - 380px));--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{background:var(--bg)}
 body{margin:0;color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;min-height:100vh;padding:max(16px,env(safe-area-inset-top,0px)) 0 calc(92px + env(safe-area-inset-bottom,0px));-webkit-text-size-adjust:100%;
   background:radial-gradient(90% 420px at 50% 0,#3a060b99,transparent),radial-gradient(70% 500px at 100% 900px,#3a060b77,transparent),radial-gradient(70% 500px at 0 1700px,#3a060b66,transparent),var(--bg)}
 main{outline:0;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-inline:max(var(--lado),env(safe-area-inset-left,0px)) max(var(--lado),env(safe-area-inset-right,0px))}
-h1,h2,h3,p{margin:0}
+h1,h2,p{margin:0}
 h1{font-size:clamp(27px,7vw,40px);font-weight:700;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
 h1 em{font-style:normal;background:linear-gradient(90deg,#fff 0,#ff8d8d 35%,#ff2020 60%,#ff8d8d 80%,#fff) 0/220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:brilho 5s linear infinite alternate}
 @keyframes brilho{to{background-position:100% 0}}
 h2{font-size:23px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
-h3{font-size:18px;font-weight:650;line-height:1.25}
+.t3{font-size:18px;font-weight:650;line-height:1.25;letter-spacing:0}
 small,.nota{font-size:14px;color:var(--soft)}
 svg{display:block}
 button,input,select{font:inherit;color:inherit}
@@ -89,7 +90,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .semana .feito i{color:#ff4a4a;font-weight:700}
 .semana [aria-pressed=true] i{color:#fff!important}
 .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.cols h3,.cols h2{margin-bottom:10px}
+.cols h2{margin-bottom:10px}
 ul,ol{margin:0;padding-left:20px;display:grid;gap:8px;color:#d9d4d7}
 li::marker{color:#ff4a4a}
 .botoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -180,6 +181,20 @@ figcaption{font-size:14px;color:var(--soft);margin-top:6px}
 .semfoto{display:grid;place-items:center;height:100%;margin:0;color:var(--soft);font-size:14px;text-align:center;padding:12px;background:#141316}
 #mont{display:block;width:min(100%,280px);margin:16px auto 0;border-radius:20px;border:1px solid var(--line)}
 .baixar{display:inline-flex;align-items:center;min-height:44px;color:#ff6b6b;font-weight:600;font-size:16px}
+
+/* lembretes e relatório */
+.lembs{margin-top:10px}
+.lemb{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);min-height:62px}
+.lemb .compra{flex:1;border:0}
+.lt b,.lt small{display:block;margin:0}
+.compra:has(:checked) .lt{text-decoration:none;color:inherit}
+.lemb input[type=time]{width:118px;flex:none;padding:0 6px}
+.lemb select{width:76px;flex:none;padding:0 6px}
+.quatro .dado small{padding-inline:4px}
+.dif{font-style:normal;color:#ff6b6b;margin-left:6px}
+li a{color:#ff8a8a;display:inline-block;padding:9px 0}
+button:disabled{opacity:.5}
+@media(max-width:350px){.ativ .ops{grid-template-columns:repeat(6,1fr)}.ativ .op{grid-column:span 2}.ativ .op:nth-child(n+4){grid-column:span 3}.trio .dado span{font-size:11.5px;letter-spacing:0}.lemb{flex-wrap:wrap;padding-bottom:8px}}
 
 /* barras fixas */
 #abas{position:fixed;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:repeat(6,1fr);background:#0e0d10;border-top:1px solid #ff000040;padding:0 max(8px,calc(50% - 300px)) env(safe-area-inset-bottom,0px)}

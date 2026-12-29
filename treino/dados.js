@@ -97,7 +97,7 @@ const ALIMENTOS = {
   frango:   { nome: 'Peito de frango', v: [159, 32, 0, 2.5], passo: 10, qtd: g, compra: ['Peito de frango cru', q => kg(q / .7)] },
   tilapia:  { nome: 'Tilápia', v: [128, 26.2, 0, 2.7], passo: 10, qtd: g, compra: ['Filé de tilápia cru', q => kg(q / .75)] },
   atum:     { nome: 'Atum em lata', v: [166, 26.2, 0, 6], passo: 10, qtd: g, compra: ['Atum (peso escorrido)', kg] },
-  azeite:   { nome: 'Azeite', v: [884, 0, 0, 100], passo: 4, qtd: q => q >= 12 ? '1 colher de sopa' : '2 colheres de chá', compra: ['Azeite', q => Math.ceil(q / .92 / 10) * 10 + ' ml'] },
+  azeite:   { nome: 'Azeite', v: [884, 0, 0, 100], passo: 4, qtd: q => q >= 12 ? '1 colher de sopa' : q >= 8 ? '2 colheres de chá' : '1 colher de chá', compra: ['Azeite', q => Math.ceil(q / .92 / 10) * 10 + ' ml'] },
   aveia:    { nome: 'Aveia em flocos', v: [394, 13.9, 66.6, 8.5], passo: 10, qtd: g, compra: ['Aveia', kg] },
   amend:    { nome: 'Pasta de amendoim', v: [595, 25, 20, 50], passo: 5, qtd: g, compra: ['Pasta de amendoim', kg] },
   amendoim: { nome: 'Amendoim', v: [544, 27.2, 20.3, 43.9], passo: 5, qtd: g, compra: ['Amendoim', kg] },
@@ -115,15 +115,15 @@ const TROCAS = {
   feijao: ['feijao', 'preto', 'lentilha'], patinho: CARNES, frango: CARNES,
   leite: ['leite', 'zero', 'soja'], queijo: ['queijo', 'minas'], amend: ['amend', 'amendoim', 'caju'],
 };
-// Quantidades em g para a base de 3.600 kcal. [alimento, base, mín, máx]; sem mín/máx = fixo.
+// Quantidades em g para a base de 3.600 kcal. [alimento, base, mín, máx]; sem mín/máx = fixo. Mín 0 = pode sair do cardápio.
 const BASE_KCAL = 3600;
 const REFEICOES = [
-  { id: 'cafe', nome: 'Café da manhã', hora: '7h', itens: [['pao', 100, 50, 150], ['ovo', 100], ['leite', 200, 100, 300], ['banana', 80]] },
-  { id: 'lanche', nome: 'Lanche da manhã', hora: '10h', itens: [['pao', 50, 50, 100], ['queijo', 40, 20, 50], ['fruta', 130]] },
-  { id: 'almoco', nome: 'Almoço', hora: '12h30', itens: [['arroz', 300, 80, 420], ['feijao', 150, 80, 200], ['patinho', 100], ['legumes', 100], ['azeite', 12, 8, 12]] },
-  { id: 'pre', nome: 'Vitamina pré-treino', hora: '16h', itens: [['leite', 300, 200, 400], ['banana', 160, 80, 160], ['aveia', 50, 20, 80], ['amend', 20, 10, 30]] },
-  { id: 'jantar', nome: 'Jantar pós-treino', hora: '19h30', itens: [['arroz', 300, 80, 420], ['feijao', 150, 80, 200], ['frango', 100], ['legumes', 100], ['azeite', 12, 8, 12]] },
-  { id: 'ceia', nome: 'Ceia', hora: '22h', itens: [['iogurte', 170], ['aveia', 40, 10, 60], ['mel', 20, 5, 30]] },
+  { id: 'cafe', nome: 'Café da manhã', hora: '7h', itens: [['pao', 100, 50, 150], ['ovo', 100, 50, 100], ['leite', 200, 100, 300], ['banana', 80]] },
+  { id: 'lanche', nome: 'Lanche da manhã', hora: '10h', itens: [['pao', 50, 0, 100], ['queijo', 40, 20, 50], ['fruta', 130]] },
+  { id: 'almoco', nome: 'Almoço', hora: '12h30', itens: [['arroz', 300, 50, 420], ['feijao', 150, 60, 200], ['patinho', 100, 60, 100], ['legumes', 100], ['azeite', 12, 4, 12]] },
+  { id: 'pre', nome: 'Vitamina pré-treino', hora: '16h', itens: [['leite', 300, 150, 400], ['banana', 160, 80, 160], ['aveia', 50, 10, 80], ['amend', 20, 5, 30]] },
+  { id: 'jantar', nome: 'Jantar pós-treino', hora: '19h30', itens: [['arroz', 300, 50, 420], ['feijao', 150, 60, 200], ['frango', 100, 60, 100], ['legumes', 100], ['azeite', 12, 4, 12]] },
+  { id: 'ceia', nome: 'Ceia', hora: '22h', itens: [['iogurte', 170], ['aveia', 40, 10, 60], ['mel', 20, 0, 30]] },
 ];
 
 const macros = itens => itens.reduce((t, i) => t.map((x, k) => x + ALIMENTOS[i.id].v[k] * i.q / 100), [0, 0, 0, 0]);
@@ -133,8 +133,9 @@ const limita = (n, a, b) => Math.min(b, Math.max(a, n));
 function cardapio(meta, peso, trocas = {}) {
   const k = meta / BASE_KCAL;
   const R = REFEICOES.map(r => ({ ...r, itens: r.itens.map(([id, base, min, max]) => {
-    const p = ALIMENTOS[id].passo;
-    return { orig: id, id, q: min == null ? base : limita(Math.round(base * k / p) * p, min, max), min, max };
+    // Carne e ovo só diminuem quando a meta é bem baixa; o resto acompanha a meta inteira.
+    const p = ALIMENTOS[id].passo, e = CARNES.includes(id) ? Math.min(1, k / .65) : k;
+    return { orig: id, id, q: min == null ? base : limita(Math.round(base * e / p) * p, min, max), min, max };
   }) }));
   const todos = R.flatMap(r => r.itens), tot = () => macros(todos);
   // Proteína mínima de 1,6 g por kg de peso
@@ -150,6 +151,7 @@ function cardapio(meta, peso, trocas = {}) {
       if (Math.abs(falta) > passo / 2 && q >= i.min && q <= i.max) { i.q = q; mudou = true; }
     }
   }
+  for (const r of R) r.itens = r.itens.filter(i => i.q > 0);
   for (const r of R) for (const i of r.itens) {
     const novo = trocas[r.id + '-' + i.orig];
     if (!novo || novo === i.orig || !(TROCAS[i.orig] || []).includes(novo)) continue;
@@ -162,10 +164,12 @@ function cardapio(meta, peso, trocas = {}) {
 
 // ---------------------------------------------------------------- contas do perfil
 const RITMO = 400 * 7 / 7700; // kg por semana comendo 400 kcal acima do gasto
-const KCAL_MIN = 2100, KCAL_MAX = 4700; // faixa em que o cardápio fecha a conta
-function contas(p) {
-  const basal = 10 * p.peso + 6.25 * p.alt - 5 * p.idade + (p.sexo === 'f' ? -161 : 5);
-  const gasto = basal * p.ativ, ganha = p.meta > p.peso;
+const KCAL_MIN = 1500, KCAL_MAX = 4700; // faixa em que o cardápio fecha a conta
+// kg = peso de hoje: o gasto acompanha a balança. Arredondado para o cardápio não mudar a cada 100 g.
+// Depois de chegar à meta, só volta a somar 400 kcal se o peso cair mais de 1 kg.
+function contas(p, kg = p.peso, chegou = false) {
+  const basal = 10 * Math.round(kg) + 6.25 * p.alt - 5 * p.idade + (p.sexo === 'f' ? -161 : 5);
+  const gasto = basal * p.ativ, ganha = kg < p.meta - (chegou ? 1 : 0);
   const pedido = gasto + (ganha ? 400 : 0) + (p.adj || 0), alvo = limita(pedido, KCAL_MIN, KCAL_MAX);
   return { basal, gasto, alvo, limitado: alvo !== pedido, ganha, semanas: Math.max(12, Math.round((p.meta - p.peso) / RITMO)) };
 }

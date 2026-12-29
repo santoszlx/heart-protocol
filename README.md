@@ -77,13 +77,18 @@ com o servidor acima ligado, abra <http://localhost:5173/treino/>.
 | `treino/app.js` | Telas, anotações e cronômetro |
 | `treino/bonecos.js` | Bonecos 3D em WebGL, sem biblioteca |
 | `treino/medidor.js` | Lê o vídeo da semana e estima as medidas |
+| `treino/agenda.js` | Lembretes em `.ics` e links do Google Agenda |
+| `treino/relatorio.js` | Relatório do mês em PDF, gerado no navegador |
 | `treino/visao/` | MediaPipe Tasks Vision 0.10.21 e modelos (Apache 2.0) |
 | `treino/app.css` | Visual preto e vermelho |
-| `treino/sw.js` | Abre sem internet depois da primeira visita |
+| `treino/sw.js` | Abre da cópia guardada, com ou sem internet |
 
 Perfil, cargas e pesos ficam só no `localStorage` do aparelho, e as fotos dos
 vídeos no IndexedDB; nada disso vai para o repositório nem para um servidor. Em **Perfil** dá para copiar as
 anotações e restaurar em outro aparelho.
+
+**Ao mudar qualquer arquivo de `treino/`, troque o número de `CACHE` em
+`treino/sw.js`.** Sem isso, quem já abriu o site continua na versão antiga.
 
 O `id` de cada exercício em `dados.js` é a chave do histórico de cargas: ao
 renomear um exercício, mude só o `nome`.
