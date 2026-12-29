@@ -1,7 +1,7 @@
 // Abre sempre da cópia guardada, então funciona sem internet e com sinal ruim.
 // IMPORTANTE: ao mudar qualquer arquivo desta pasta, troque o número de CACHE. É isso que faz
 // os aparelhos baixarem a versão nova: ela é instalada por trás e aparece na próxima abertura.
-const CACHE = 'treino-v5', VISAO = 'treino-visao-1';
+const CACHE = 'treino-v6', VISAO = 'treino-visao-1';
 const ARQUIVOS = ['./', 'index.html', 'app.css', 'inter.woff2', 'dados.js', 'bonecos.js', 'medidor.js', 'agenda.js', 'relatorio.js', 'app.js', 'manifest.webmanifest', 'icone-192.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

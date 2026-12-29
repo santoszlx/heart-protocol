@@ -56,6 +56,9 @@ const TREINOS_PEITO = (() => {
     4: depois(com(4, { cross: 4, desmaq: 2, lat2: 3 }, [ex('pullover', 'Pullover com halter', 'Pullover na polia', 3, 10, 15, 90, 'Peito', 'Desça atrás da cabeça até sentir o peito abrir, sem arquear a lombar.')]), 'cross'),
     5: depois(com(5, { rosca2: 2 }, [ex('face', 'Puxada para o rosto na polia', 'Rotação externa na polia', 3, 12, 20, 60, 'Ombros', 'Puxe a corda até a testa e termine com os polegares para trás.')]), 'inverso') };
 })();
+// Até a avaliação médica: as séries pesadas (até 10 repetições) viram 10 a 15, com carga menor. O volume não muda.
+const TREINOS_LEVE = Object.fromEntries(Object.entries(TREINOS_PEITO).map(([d, t]) => [d, { ...t, lista: t.lista.map(e => (e.max <= 10 && e.unidade === 'reps' ? { ...e, min: 10, max: 15 } : e)) }]));
+const FOLEGO = [[1, 'Normal', 'Cansaço esperado'], [2, 'Faltou ar, passou logo', 'Voltou ao normal em poucos minutos'], [3, 'Faltou ar forte', 'Demorou a passar ou veio cedo no treino']];
 // Rotina diária curta. Sem prender o ar: segurar a respiração em esforço sobe muito a pressão.
 const POSTURA = [
   ['Abrir o tórax sobre uma toalha enrolada', '2 séries de 10'],

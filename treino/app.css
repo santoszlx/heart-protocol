@@ -178,6 +178,11 @@ figcaption{font-size:14px;color:var(--soft);margin-top:6px}
 .compara::after{content:"";position:absolute;inset:0 auto 0 var(--x);width:2px;margin-left:-1px;background:#ff2020;box-shadow:0 0 14px #ff0000}
 .compara.peito{aspect-ratio:1;width:min(100%,420px)}
 .um::after{display:none}
+.folego{display:grid;gap:8px;margin-top:12px}
+.folego button{text-align:left;padding:10px 16px}
+.folego b,.folego small{display:block}
+.folego [aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.folego [aria-pressed=true] small{color:#fff}
 .relevo img{filter:grayscale(1) contrast(1.75)}
 .tres .qd{aspect-ratio:1;height:auto}
 details ul a,details .nota a{color:#ff8a8a}

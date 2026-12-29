@@ -68,7 +68,9 @@ const perfil = () => (perfilOk(S.perfil) ? S.perfil : null);
 const pesos = () => Object.entries(S).filter(([k, v]) => k.startsWith('peso-') && num(v.kg) != null).map(([k, v]) => ({ d: k.slice(5), kg: +v.kg })).sort((a, b) => a.d < b.d ? -1 : 1);
 const doDia = (d = iso()) => S['dia-' + d] || {};
 const semanaPlano = () => Math.max(1, Math.floor((diaN(iso()) - diaN(segunda(perfil().ini))) / 7) + 1);
-const treinos = () => (perfil()?.pectus ? TREINOS_PEITO : TREINOS);
+const semAval = (p = perfil()) => !!p?.pectus && !p.liberado;
+const treinos = () => (semAval() ? TREINOS_LEVE : perfil()?.pectus ? TREINOS_PEITO : TREINOS);
+const segundo = d => (semAval() && d === 3 ? 'Esporte ou cardio num ritmo em que você consiga conversar, 40 a 60 minutos.' : SEGUNDO_TREINO[d]);
 const pesoAtual = () => pesos().at(-1)?.kg ?? perfil().peso;
 const litros = ml => nf(ml / 1000, 2) + '\u00a0L';
 const chegouEm = () => pesos().find(x => x.kg >= perfil().meta)?.d;
@@ -132,10 +134,11 @@ function aguaHoje(d, alvo) {
 T.hoje = () => {
   const p = perfil(), hj = agora().getDay(), d = doDia(), t = treinos()[hj], s = semanaPlano(), c = contasHoje(), m = menu(), ult = pesos().at(-1), fs = feitosSemana(), feito = fs.has(hj), alvoAgua = agua(pesoAtual(), treinosNoDia(hj, p.ativ));
   const semPeso = !ult || diaN(iso()) - diaN(ult.d) >= 7;
-  return `<header class="quadro">${topo(`${DIAL[hj]}, semana ${s}`, t ? enfase(t.nome) : 'Dia de <em>descanso</em>', feito ? 'Treino concluído. Agora é comer e dormir bem.' : t ? fase(s).texto : p.ativ > 1.6 && SEGUNDO_TREINO[hj] ? SEGUNDO_TREINO[hj] : 'Descanse da musculação e coma igual aos outros dias.')}
+  return `<header class="quadro">${topo(`${DIAL[hj]}, semana ${s}`, t ? enfase(t.nome) : 'Dia de <em>descanso</em>', feito ? 'Treino concluído. Agora é comer e dormir bem.' : t ? fase(s).texto : p.ativ > 1.6 && SEGUNDO_TREINO[hj] ? segundo(hj) : 'Descanse da musculação e coma igual aos outros dias.')}
   ${palco(pesoAtual(), p)}
   <div class="trio">${dado('fogo', 'Comeu', nf(kcalFeitas(m, d)), 'kcal', 'k-comeu')}${dado('alvo', 'Para meta', nf(m.total[0]), 'kcal')}${dado('halter', 'Treinos', fs.size, 'de 5')}</div>
   ${t ? `<button class="pri cta" data-a="irdia" data-d="${hj}">${feito ? 'Ver treino' : 'Abrir treino'}${ico(I.seta)}</button>` : ''}</header>
+  ${folegoHoje()}
   ${avisoMedico()}
   <section class="bloco"><h2>Sua semana</h2>${diasSemana('irdia')}</section>
   ${videoVence() ? `<section class="bloco vermelho"><h2>Vídeo da semana</h2><p>${videos().length ? 'Já faz 7 dias. Grave o próximo para medir a evolução.' : 'Grave o primeiro para ter de onde comparar.'}</p><a class="pri cta" href="#video">${ico(I.camera)}Enviar vídeo</a></section>` : ''}
@@ -158,13 +161,14 @@ function cartao(e, fs) {
   <details><summary>Trocar ou ver histórico</summary><button data-a="troca" data-x="${e.id}">Usar ${troca ? e.nome : e.troca}</button>${ant.length ? `<ul style="margin-top:12px">${ant.map(x => `<li>${br(x.d)}: ${resumo(x)}</li>`).join('')}</ul>` : '<p class="nota" style="margin-top:10px">O histórico aparece a partir do segundo treino.</p>'}</details></article>`;
 }
 T.treino = () => {
-  const s = semanaPlano(), f = fase(s), t = treinos()[dia], p = perfil(), dois = p.ativ > 1.6 && SEGUNDO_TREINO[dia];
+  const s = semanaPlano(), f = fase(s), t = treinos()[dia], p = perfil(), dois = p.ativ > 1.6 && segundo(dia);
   const vol = {}; Object.values(treinos()).forEach(x => x.lista.forEach(e => { vol[e.musculo] = (vol[e.musculo] || 0) + seriesNaFase(e.series, f.id); }));
   const vs = Object.entries(vol).sort((a, b) => b[1] - a[1]), feito = feitosSemana().has(dia);
-  return `<header class="quadro">${topo(`${DIAL[dia]}, semana ${s}`, t ? enfase(t.nome) : 'Dia de <em>descanso</em>', t ? f.texto : 'O músculo cresce na recuperação. A comida continua igual.')}
+  return `<header class="quadro">${topo(`${DIAL[dia]}, semana ${s}`, t ? enfase(t.nome) : 'Dia de <em>descanso</em>', t ? (semAval(p) ? 'Modo leve até a avaliação: 10 a 15 repetições, com 3 sobrando.' : f.texto) : 'O músculo cresce na recuperação. A comida continua igual.')}
   ${diasSemana('dia')}${t ? `<p class="fim">${t.lista.reduce((a, e) => a + seriesNaFase(e.series, f.id), 0)} séries. Marque cada uma para salvar e iniciar o descanso.</p>` : ''}</header>
   ${t ? avisoMedico() : ''}
   ${t ? t.lista.map(e => cartao(e, f.id)).join('') + `<button class="pri cta" data-a="concluir" style="margin-top:0">${feito ? 'Desmarcar treino concluído' : `Concluir treino de ${dia === agora().getDay() ? 'hoje' : DIAL[dia].toLowerCase()}`}</button>` : ''}
+  ${folegoHoje()}
   ${dois ? `<section class="bloco vermelho"><h2>Segundo treino do dia</h2><p>${dois}${dia === 6 ? '' : ' Se você já pratica um esporte, ele entra aqui, a umas 6 horas da musculação.'}</p></section>` : ''}
   <div class="cols"><section class="bloco"><h2 class="t3">Como subir a carga</h2><ol><li>Comece com um peso que deixe 2 repetições sobrando. No agachamento, supino e stiff, comece só com a barra.</li><li>Repita o peso até fazer o máximo de repetições em todas as séries. O site avisa quando subir.</li><li>Antes do primeiro exercício, faça 5 minutos de bike e 2 ou 3 séries leves dele.</li></ol></section>
   <section class="bloco"><h2 class="t3">Séries por músculo nesta semana</h2>${vs.map(([n, v]) => `<div class="vol"><span>${n}</span><i style="width:${v / vs[0][1] * 100}%"></i><b>${v}</b></div>`).join('')}</section></div>
@@ -371,7 +375,12 @@ const indice = v => { const p = num(v.fita.prof), t = num(v.fita.torax); return 
 const NOTA_MEDICA = 'Dor no peito, desmaio, palpitação ou falta de ar fora do normal: pare e procure atendimento. Emergência: SAMU 192.';
 function avisoMedico() {
   const p = perfil(); if (!p.pectus || p.liberado) return '';
-  return `<section class="bloco vermelho"><h2>Antes de pegar pesado, faça uma avaliação</h2><p>Quem tem pectus excavatum deve ver com um médico como estão coração, pulmão e aorta antes de treinar com muita carga. Isso vale ainda mais para quem é alto e magro.</p><p>Até lá, use cargas leves, deixe 3 repetições sobrando e solte o ar na subida, sem prender a respiração.</p><div class="botoes"><button data-a="liberado">Já fui avaliado e liberado</button></div></section>`;
+  return `<section class="bloco vermelho"><h2>Antes de pegar pesado, faça uma avaliação</h2><p>Quem tem pectus excavatum deve ver com um médico como estão coração, pulmão e aorta antes de treinar com muita carga. Isso vale ainda mais para quem é alto e magro.</p><p>Até lá, o treino fica no modo leve: 10 a 15 repetições, 3 sobrando. Solte o ar na subida e descanse até conseguir falar uma frase inteira.</p><div class="botoes"><button data-a="liberado">Já fui avaliado e liberado</button></div></section>`;
+}
+// Depois do treino: como ficou o fôlego. Vai para o relatório, para mostrar ao médico.
+function folegoHoje() {
+  const d = doDia(); if (!perfil().pectus || !feitosDe(d).length) return '';
+  return `<section class="bloco" id="folego"><h2>Como ficou o fôlego?</h2><div class="folego">${FOLEGO.map(([n, t, x]) => `<button id="fo-${n}" data-a="folego" data-n="${n}" aria-pressed="${d.f === n}"><b>${t}</b><small>${x}</small></button>`).join('')}</div>${d.f === 3 ? `<p class="alerta">Não aumente a carga e marque a consulta. ${NOTA_MEDICA}</p>` : ''}</section>`;
 }
 function posturaHoje(d) {
   if (!perfil().pectus) return '';
@@ -507,7 +516,7 @@ function relatorio(mes) {
   else pontos.push('Faltam pesagens para calcular o ritmo de ganho. Uma por semana basta.');
   if (pRef < 70) pontos.push(`Marcou ${pRef}% das refeições. Faltou comer ou só faltou marcar?`);
   if (creat < dias * .8) pontos.push(`Marcou creatina em ${creat} de ${dias} dias. O efeito depende de tomar todo dia.`);
-  if (p.pectus) { const x = D.filter(d => d.x).length; pontos.push(`Fez a rotina de postura e respiração em ${x} de ${dias} dias.`); if (!p.liberado) pontos.push('Ainda sem avaliação médica do pectus excavatum para treinar com carga alta.'); }
+  if (p.pectus) { const x = D.filter(d => d.x).length; pontos.push(`Fez a rotina de postura e respiração em ${x} de ${dias} dias.`); const fo = D.map(d => d.f).filter(Boolean), n = k => fo.filter(i => i === k).length; if (fo.length) pontos.push(`Fôlego depois do treino, em ${fo.length} registros: ${n(1)} normal, ${n(2)} com falta de ar que passou logo, ${n(3)} com falta de ar forte.`); if (!p.liberado) pontos.push('Ainda sem avaliação médica do pectus excavatum para treinar com carga alta.'); }
   const ativ = ATIV.find(a => a[0] === p.ativ);
   return { mes, vazio: !D.length && !series && !noMes.length && !vf, titulo: `Relatório de ${nomeMes(mes)}`, perfil: `${p.sexo === 'f' ? 'Mulher' : 'Homem'}, ${nf(p.idade)} anos, ${nf(p.alt)} cm. Meta: ${nf(p.meta, 1)} kg. Atividade: ${ativ[1].toLowerCase()}.${p.pectus ? ' Pectus excavatum.' : ''}`, periodo: `De ${br(de)} a ${br(ate)}, ${dias} ${dias === 1 ? 'dia' : 'dias'}.`,
     numeros: [{ nome: 'Peso', valor: PP.length ? nf(PP.at(-1).kg, 1) + ' kg' : '–', sub: difP == null ? 'sem comparação' : sg(difP, ' kg') + ' no período' }, { nome: 'Treinos', valor: `${feitos} de ${planejados}`, sub: `${nf(series)} séries feitas` }, { nome: 'Refeições', valor: pRef + '%', sub: `${refs} de ${6 * dias} marcadas` }, { nome: 'Creatina', valor: `${creat} de ${dias}`, sub: ag.length ? `água: ${nf(ag.reduce((a, b) => a + b, 0) / ag.length / 1000, 1)} L por dia` : 'dias marcados' }],
@@ -660,6 +669,7 @@ const A = {
     const a = perfil(), n = { ...a }; if (a.pectus) { delete n.pectus; delete n.liberado; } else n.pectus = true;
     grava('perfil', n); tela(); avisa(n.pectus ? 'Foco no peitoral ativado. O treino já mudou.' : 'Foco no peitoral desativado.', () => grava('perfil', a));
   },
+  folego: b => { const n = +b.dataset.n; mudaDia(d => { if (d.f === n) delete d.f; else d.f = n; }); tela(); },
   liberado: () => { const a = perfil(); grava('perfil', { ...a, liberado: true }); tela(); avisa('Anotado.', () => grava('perfil', a)); },
   creatina: () => { mudaDia(d => { if (d.c) delete d.c; else d.c = 1; }); tela(); },
   concluir: () => {
