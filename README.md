@@ -63,3 +63,24 @@ fill rate é o gargalo em telas grandes.
 
 Medido na animação real: frame médio de 5,7 ms, p95 de 6,9 ms, pior frame de
 9,9 ms — cerca de 3× de folga sobre o orçamento de 16,7 ms para 60 FPS.
+
+## Treino e dieta (`/treino/`)
+
+Um segundo site, independente do coração, na pasta `treino/`: treino do dia com
+séries, cargas e cronômetro de descanso, seis refeições em gramas com troca de
+alimentos, lista de compras e gráfico de peso. Também é estático e sem build:
+com o servidor acima ligado, abra <http://localhost:5173/treino/>.
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `treino/dados.js` | Exercícios, alimentos, refeições e as contas de calorias |
+| `treino/app.js` | Telas, anotações e cronômetro |
+| `treino/app.css` | Visual, claro e escuro |
+| `treino/sw.js` | Abre sem internet depois da primeira visita |
+
+Perfil, cargas e pesos ficam só no `localStorage` do aparelho; nada disso vai
+para o repositório nem para um servidor. Em **Perfil** dá para copiar as
+anotações e restaurar em outro aparelho.
+
+O `id` de cada exercício em `dados.js` é a chave do histórico de cargas: ao
+renomear um exercício, mude só o `nome`.

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <!-- Em /treino (sem a barra no fim) os arquivos seriam buscados na raiz do site. -->
+  <script>if (/\/treino$/.test(location.pathname)) history.replaceState(null, '', location.pathname + '/' + location.search + location.hash)</script>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Treino e dieta</title>
+  <meta name="claude:search" content="Site de treino e dieta para ganhar peso, em português. Mostra o treino do dia com séries, cargas e cronômetro de descanso, seis refeições em gramas com trocas de alimento, lista de compras e gráfico de peso. Visual vermelho e amarelo com uma anilha que enche conforme as calorias do dia. Também: ficha de academia, diário de treino, cardápio de hipertrofia.">
+  <meta name="theme-color" content="#c3122b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icone-192.png">
+  <link rel="apple-touch-icon" href="icone-192.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <main id="tela" tabindex="-1"><p class="espera">Abrindo seu plano…</p></main>
+  <div id="timer" role="timer" hidden>
+    <span id="tnome">Descanso</span><b id="tvalor"></b>
+    <button data-a="mais">+15 s</button><button data-a="parar">Pular</button>
+  </div>
+  <nav id="abas" aria-label="Telas" hidden></nav>
+  <p id="aviso" role="status"></p>
+  <script src="dados.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
